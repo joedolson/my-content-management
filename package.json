@@ -1,0 +1,59 @@
+{
+  "name": "my-content-management",
+  "version": "1.7.15",
+  "private": true,
+  "description": "My Content Management WordPress plug-in.",
+  "author": "Joe Dolson",
+  "license": "GPL-2.0-or-later",
+  "keywords": [
+    "accessibility",
+    "wordpress"
+  ],
+  "homepage": "https://www.joedolson.com/my-content-management/",
+  "repository": "git+https://github.com/joedolson/my-content-management.git",
+  "bugs": {
+    "url": "https://github.com/joedolson/my-content-management/issues"
+  },
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=8.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.63.0",
+    "@wordpress/e2e-test-utils-playwright": "^2.0.0",
+    "@wordpress/env": "^12.1",
+    "esbuild": "^0.28.1",
+    "eslint": "^7.25.0",
+    "eslint-config-prettier": "^8.3.0",
+    "eslint-plugin-prettier": "^3.4.0",
+    "husky": "^6.0.0",
+    "jsdoc": "^4.0.5",
+    "lint-staged": "^10.5.4",
+    "prettier": "^2.8.4"
+  },
+  "scripts": {
+    "start": "esbuild wpa-toolbar.min=src/js/wpa-toolbar.js wp-accessibility.min=src/js/wp-accessibility.js --bundle --outdir=src/js --target=es2020 --watch --sourcemap",
+    "build:js": "esbuild wpa-toolbar.min=src/js/wpa-toolbar.js wp-accessibility.min=src/js/wp-accessibility.js --bundle --outdir=src/js --target=es2020 --minify",
+    "presetup": "find .scripts -type f -exec chmod +x {} \\;",
+    "build:docs": "rm -rf docs/ && jsdoc -c hookdoc-conf.json",
+    "format-php": "wp-env run composer run-script format",
+    "prelint-php": "wp-env run composer 'install --no-interaction'",
+    "lint-php": "wp-env run composer run-script lint",
+    "pretest-php": "wp-env run composer 'install --no-interaction'",
+    "test-php": "wp-env run phpunit 'phpunit -c /var/www/html/wp-content/plugins/my-content-management/phpunit.xml.dist --verbose'",
+    "lint-js": "eslint --fix './src/js'",
+    "wp-env": "wp-env",
+    "pretest:e2e": "wp-env start",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:install": "playwright install --with-deps chromium"
+  },
+  "lint-staged": {
+    "./src/js/!(*min).js": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "./src/css/*.css": "prettier --write"
+  }
+}
