@@ -27,7 +27,7 @@ class Mcm_Meta_Widget extends WP_Widget {
 	/**
 	 * Construct.
 	 */
-	function __construct() {
+	public function __construct() {
 		parent::__construct(
 			false,
 			$name = esc_html__( 'Custom Post Data', 'my-content-management' ),
@@ -44,7 +44,7 @@ class Mcm_Meta_Widget extends WP_Widget {
 	 * @param array $args Widget arguments.
 	 * @param array $instance Instance.
 	 */
-	function widget( $args, $instance ) {
+	public function widget( $args, $instance ) {
 		$the_title     = apply_filters( 'widget_title', $instance['title'] );
 		$fieldset_name = $instance['fieldset'];
 		$display       = $instance['display'];
@@ -79,7 +79,7 @@ class Mcm_Meta_Widget extends WP_Widget {
 	 *
 	 * @param array $instance Instance data.
 	 */
-	function form( $instance ) {
+	public function form( $instance ) {
 		$mcm_extras      = mcm_globals( 'mcm_extras' );
 		$types           = array_keys( $mcm_extras );
 		$title           = isset( $instance['title'] ) ? $instance['title'] : '';
@@ -91,7 +91,7 @@ class Mcm_Meta_Widget extends WP_Widget {
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_html_e( 'Title', 'my-content-management' ); ?>:</label><br />
-			<input class="widefat" type="text" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" value="<?php echo wp_unslash( esc_attr( $title ) ); ?>"/>
+			<input class="widefat" type="text" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" value="<?php echo esc_attr( wp_unslash( $title ) ); ?>"/>
 		</p>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'fieldset' ) ); ?>"><?php esc_html_e( 'Fieldset to display', 'my-content-management' ); ?></label> <select id="<?php echo esc_attr( $this->get_field_id( 'fieldset' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'fieldset' ) ); ?>">
@@ -103,7 +103,15 @@ class Mcm_Meta_Widget extends WP_Widget {
 				$selected   = ( $fieldset === $name ) ? ' selected="selected"' : '';
 				$fieldsets .= "<option value='" . esc_attr( $name ) . "'$selected>" . esc_html( $label ) . "</option>\n";
 			}
-			echo $fieldsets;
+			echo wp_kses(
+				$fieldsets,
+				array(
+					'option' => array(
+						'value' => array(),
+						'selected' => array(),
+					),
+				)
+			);
 			?>
 			</select>
 		</p>
@@ -148,7 +156,7 @@ class Mcm_Meta_Widget extends WP_Widget {
 	 *
 	 * @return array
 	 */
-	function update( $new_instance, $old_instance ) {
+	public function update( $new_instance, $old_instance ) {
 		$instance                    = $old_instance;
 		$instance['fieldset']        = sanitize_text_field( $new_instance['fieldset'] );
 		$instance['display']         = sanitize_text_field( $new_instance['display'] );
