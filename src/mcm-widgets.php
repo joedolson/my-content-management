@@ -13,9 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-include( dirname( __FILE__ ) . '/class-mcm-search-widget.php' );
-include( dirname( __FILE__ ) . '/class-mcm-posts-widget.php' );
-include( dirname( __FILE__ ) . '/class-mcm-meta-widget.php' );
+require __DIR__ . '/class-mcm-search-widget.php';
+require __DIR__ . '/class-mcm-posts-widget.php';
+require __DIR__ . '/class-mcm-meta-widget.php';
 
 
 /**
@@ -96,7 +96,7 @@ function mcm_format_fieldset( $values, $display, $headers, $fieldset, $template 
 							} else {
 								$list .= '<li><strong class="mcm_field_label">' . $label . ' <span class="mcm-repeater-label">(' . $i . ')</span></strong> <div class="mcm_field_value">' . $output . '</div></li>';
 							}
-							$i++;
+							++$i;
 						}
 					} else {
 						$label  = apply_filters( 'mcm_widget_data_label', esc_html( wp_unslash( $value['label'] ) ), $value, $display, $fieldset );

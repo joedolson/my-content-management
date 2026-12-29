@@ -52,10 +52,10 @@ function mcm_load_textdomain() {
 }
 add_action( 'init', 'mcm_load_textdomain' );
 
-include( dirname( __FILE__ ) . '/includes/kses.php' );
-include( dirname( __FILE__ ) . '/mcm-custom-posts.php' );
-include( dirname( __FILE__ ) . '/mcm-view-custom-posts.php' );
-include( dirname( __FILE__ ) . '/mcm-widgets.php' );
+require __DIR__ . '/includes/kses.php';
+require __DIR__ . '/mcm-custom-posts.php';
+require __DIR__ . '/mcm-view-custom-posts.php';
+require __DIR__ . '/mcm-widgets.php';
 
 // Shortcodes.
 add_shortcode( 'my_content', 'mcm_show_posts' );
@@ -179,7 +179,7 @@ function mcm_user_lookup() {
 			$suggestion['value'] = esc_html( $user->user_login );
 			$suggestion['id']    = $user->ID;
 			$suggestions[]       = $suggestion;
-		};
+		}
 
 		echo esc_html( $_GET['callback'] ) . '(' . json_encode( $suggestions ) . ')';
 		exit;
@@ -521,7 +521,7 @@ function mcm_list_terms( $taxonomy, $hide_empty, $show_count ) {
 	if ( $count > 0 ) {
 		$term_list = "<ul class='mcm-term-archive $taxonomy'>";
 		foreach ( $terms as $term ) {
-			$i++;
+			++$i;
 			$count      = ( 'true' === $show_count ) ? " <span class='term-count mcm-$term->slug'>($term->count)</span>" : '';
 			$term_list .= '<li><a href="' . get_term_link( $term ) . '">' . esc_html( $term->name ) . "</a>$count</li>";
 		}
@@ -1070,13 +1070,11 @@ function mcm_template_setter() {
 					if ( is_string( $v[0] ) && $v[0] === $value ) {
 						$extra_fields[] = $fields[ $k ];
 						$pointer[]      = $value;
-					} else {
-						if ( is_array( $v[0] ) ) {
-							foreach ( $v[0] as $ka => $va ) {
-								if ( $va === $value ) {
-									$extra_fields[] = $fields[ $k ];
-									$pointer[]      = $value;
-								}
+					} elseif ( is_array( $v[0] ) ) {
+						foreach ( $v[0] as $ka => $va ) {
+							if ( $va === $value ) {
+								$extra_fields[] = $fields[ $k ];
+								$pointer[]      = $value;
 							}
 						}
 					}
@@ -1836,7 +1834,7 @@ function mcm_styles() {
  * @return array
  */
 function mcm_plugin_action( $links, $file ) {
-	if ( plugin_basename( dirname( __FILE__ ) . '/my-content-management.php' ) === $file ) {
+	if ( plugin_basename( __DIR__ . '/my-content-management.php' ) === $file ) {
 		$links[] = "<a href='options-general.php?page=mcm_settings'>" . esc_html__( 'Settings', 'my-content-management' ) . '</a>';
 		$links[] = "<a href='http://www.joedolson.com/donate/'>" . esc_html__( 'Donate', 'my-content-management' ) . '</a>';
 	}

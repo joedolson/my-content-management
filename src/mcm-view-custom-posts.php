@@ -129,12 +129,10 @@ function mcm_get_show_posts( $atts ) {
 				$tax_root = str_replace( $search, '', $taxonomy );
 				if ( in_array( $tax_root, $keys, true ) ) {
 					$taxes[] = $tax;
-				} else {
-					if ( in_array( 'mcm_' . $tax_root, $keys, true ) ) {
+				} elseif ( in_array( 'mcm_' . $tax_root, $keys, true ) ) {
 						$taxes[] = 'mcm_' . $tax;
-					} else {
-						$taxes[] = $tax;
-					}
+				} else {
+					$taxes[] = $tax;
 				}
 			}
 		}
@@ -214,7 +212,7 @@ function mcm_get_show_posts( $atts ) {
 						'operator' => $operator,
 					);
 					$tax_query[] = $array;
-					$i++;
+					++$i;
 				}
 				$tax_query['relation'] = 'AND';
 				$args['tax_query']     = $tax_query;
@@ -236,7 +234,7 @@ function mcm_get_show_posts( $atts ) {
 						'operator' => $operator,
 					);
 					$tax_query[] = $array;
-					$i++;
+					++$i;
 				}
 				$tax_query['relation'] = 'AND';
 				$args['tax_query']     = $tax_query;
@@ -411,12 +409,10 @@ function mcm_get_show_posts( $atts ) {
 						$return
 					$back
 				</div>";
-			} else {
-				if ( '' !== $custom_wrapper ) {
+			} elseif ( '' !== $custom_wrapper ) {
 					$return = "<$custom_wrapper class='mcm_posts $primary $display'>$return</$custom_wrapper>";
-				} else {
-					$return = $return;
-				}
+			} else {
+				$return = $return;
 			}
 			$return = str_replace( "\r\n", '', $return );
 		}
@@ -448,14 +444,12 @@ function mcm_get_custom_field( $field, $id = '', $fallback = false, $return = 's
 	$meta         = get_post_meta( $id, $field, $single );
 	if ( $single ) {
 		$custom_field = ( $meta ) ? $meta : $fallback;
-	} else {
-		if ( 'string' === $return ) {
-			foreach ( $meta as $field ) {
-				$custom_field .= ( $field ) ? $field : $fallback;
-			}
-		} else {
-			return $meta;
+	} elseif ( 'string' === $return ) {
+		foreach ( $meta as $field ) {
+			$custom_field .= ( $field ) ? $field : $fallback;
 		}
+	} else {
+		return $meta;
 	}
 	if ( $richtext ) {
 		$custom_field = wpautop( $custom_field );
@@ -628,16 +622,14 @@ function mcm_simple_template( $array = array(), $template = false ) {
 						$template = str_replace( '{' . $key . '}', $val, $template );
 					}
 				}
-			} else {
-				if ( false !== strpos( $template, '{' . $key . '}' ) ) {
-					if ( $richtext ) {
-						$value = wpautop( $value );
-					}
-					if ( $is_chooser ) {
-						$value = wp_get_attachment_url( $value );
-					}
-					$template = str_replace( '{' . $key . '}', $value, $template );
+			} elseif ( false !== strpos( $template, '{' . $key . '}' ) ) {
+				if ( $richtext ) {
+					$value = wpautop( $value );
 				}
+				if ( $is_chooser ) {
+					$value = wp_get_attachment_url( $value );
+				}
+					$template = str_replace( '{' . $key . '}', $value, $template );
 			}
 		}
 	}

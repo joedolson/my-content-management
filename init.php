@@ -54,4 +54,4 @@ $mcm_update_checker = PucFactory::buildUpdateChecker(
 // Set the branch that contains the stable release.
 $mcm_update_checker->setBranch( 'master' );
 
-include( dirname( __FILE__ ) . '/src/my-content-management.php' );
+require __DIR__ . '/src/my-content-management.php';

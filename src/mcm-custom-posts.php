@@ -216,18 +216,16 @@ function mcm_add_custom_boxes() {
 					$show      = mcm_test_context( $show );
 					mcm_add_custom_box( $fields, $post_type, $location, $show );
 				}
-			} else {
-				if ( isset( $extras[ $key ] ) ) {
-					if ( ! empty( $extras[ $key ][0] ) ) {
-						$fields    = array(
-							$key => $value,
-						);
-						$post_type = $extras[ $key ][0];
-						$location  = $extras[ $key ][1];
-						$show      = isset( $extras[ $key ][2] ) ? $extras[ $key ][2] : true;
-						$show      = mcm_test_context( $show );
-						mcm_add_custom_box( $fields, $post_type, $location, $show );
-					}
+			} elseif ( isset( $extras[ $key ] ) ) {
+				if ( ! empty( $extras[ $key ][0] ) ) {
+					$fields    = array(
+						$key => $value,
+					);
+					$post_type = $extras[ $key ][0];
+					$location  = $extras[ $key ][1];
+					$show      = isset( $extras[ $key ][2] ) ? $extras[ $key ][2] : true;
+					$show      = mcm_test_context( $show );
+					mcm_add_custom_box( $fields, $post_type, $location, $show );
 				}
 			}
 		}
@@ -305,7 +303,7 @@ function mcm_build_custom_box( $post, $fields ) {
 	foreach ( $fields['args'][ $id ] as $key => $field ) {
 		if ( 'repeatable' !== $key ) {
 			echo mcm_field_html( $field );
-			$i++;
+			++$i;
 		}
 	}
 	echo "<br class='clear' /></div>";
@@ -371,7 +369,7 @@ function mcm_upload_field( $args ) {
 				if ( '' !== $file ) {
 					$short     = str_replace( site_url(), '', $file );
 					$download .= '<li><input type="checkbox" id="del-' . $args[0] . $i . '" name="mcm_delete[' . $args[0] . '][]" value="' . $file . '" /> <label for="del-' . $args[0] . $i . '">' . esc_html__( 'Delete', 'my-content-management' ) . '</label> <a href="' . esc_url( $file ) . '">' . esc_html( $short ) . '</a></li>';
-					$i++;
+					++$i;
 				}
 			}
 			$download .= '</ul>';
@@ -437,7 +435,7 @@ function mcm_chooser_field( $args ) {
 						$download .= '<div class="mcm-chooser-image"><a href="' . $url . '">' . $img . '</a><span class="mcm-delete"><input type="checkbox" id="del-' . $args[0] . $i . '" name="mcm_delete[' . $args[0] . '][]" value="' . absint( $attachment ) . '" /> <label for="del-' . $args[0] . $i . '">' . __( 'Delete', 'my-content-management' ) . '</label></span></div>';
 					}
 				}
-				$i++;
+				++$i;
 			}
 			$copy = __( 'Add Media', 'my-content-management' );
 		}
@@ -500,7 +498,7 @@ function mcm_text_field( $args, $type = 'text' ) {
 				}
 				$field   = esc_attr( $field );
 				$output .= '<li><span class="mcm-delete"><input type="checkbox" id="del-' . esc_attr( $name ) . $i . '" name="mcm_delete[' . esc_attr( $name ) . '][]" value="' . esc_attr( $field ) . '" /> <label for="del-' . esc_attr( $name ) . $i . '"><span>' . __( 'Delete', 'my-content-management' ) . '</span> - ' . esc_html( $field ) . '</label></span></li>';
-				$i++;
+				++$i;
 			}
 		}
 		$output .= '</ul>';
@@ -751,7 +749,7 @@ function mcm_text_area( $args ) {
 		foreach ( $meta as $field ) {
 			if ( '' !== $field ) {
 				$output .= '<li><span class="mcm-delete"><input type="checkbox" id="del-' . esc_attr( $name ) . $i . '" name="mcm_delete[' . esc_attr( $name ) . '][]" value="' . esc_attr( $field ) . '" /> <label for="del-' . esc_attr( $name ) . $i . '">' . __( 'Delete', 'my-content-management' ) . '</span>' . esc_html( $field ) . '</label></li>';
-				$i++;
+				++$i;
 			}
 		}
 		$output .= '</ul>';
@@ -823,10 +821,8 @@ function mcm_save_postdata( $post_id, $post ) {
 			if ( ! current_user_can( 'edit_pages', $post->ID ) ) {
 				return $post->ID;
 			}
-		} else {
-			if ( ! current_user_can( 'edit_posts', $post->ID ) ) {
+		} elseif ( ! current_user_can( 'edit_posts', $post->ID ) ) {
 				return $post->ID;
-			}
 		}
 		$these_fields = array();
 		if ( isset( $_POST['mcm_fields'] ) ) {
@@ -860,11 +856,9 @@ function mcm_save_postdata( $post_id, $post ) {
 					if ( isset( $_POST[ $custom_field_name ] ) && $repeatable ) {
 						if ( $parent_id ) {
 							add_metadata( 'post', $post_id, $custom_field_name, $this_value );
-						} else {
-							if ( '' !== $_POST[ $custom_field_name ] ) {
+						} elseif ( '' !== $_POST[ $custom_field_name ] ) {
 								$this_value = apply_filters( 'mcm_filter_saved_data', sanitize_textarea_field( $_POST[ $custom_field_name ] ), $custom_field_name, $custom_field_type );
 								add_post_meta( $post->ID, $custom_field_name, $this_value );
-							}
 						}
 					}
 					if ( ! empty( $_FILES[ $custom_field_name ]['name'] ) ) {
@@ -899,16 +893,14 @@ function mcm_save_postdata( $post_id, $post ) {
 								} else {
 									update_post_meta( $post->ID, $custom_field_name, $url );
 								}
-							} else {
-								if ( $parent_id ) {
+							} elseif ( $parent_id ) {
 									$parent    = get_post( $parent_id );
 									$test_meta = get_post_meta( $parent->ID, $custom_field_name, true );
-									if ( false !== $test_meta ) {
-										add_metadata( 'post', $post_id, $custom_field_name, $url );
-									}
-								} else {
-									add_post_meta( $post->ID, $custom_field_name, $url );
+								if ( false !== $test_meta ) {
+									add_metadata( 'post', $post_id, $custom_field_name, $url );
 								}
+							} else {
+								add_post_meta( $post->ID, $custom_field_name, $url );
 							}
 						}
 					}
@@ -1140,7 +1132,7 @@ function mcm_has_value( $post_ID, $key ) {
  */
 function mcm_echo_nonce() {
 	// Use nonce for verification.
-	echo sprintf(
+	printf(
 		'<input type="hidden" name="%1$s" id="%1$s" value="%2$s" />',
 		'mcm_nonce_name',
 		wp_create_nonce( plugin_basename( __FILE__ ) )

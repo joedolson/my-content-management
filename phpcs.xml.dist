@@ -10,6 +10,10 @@
 	<rule ref="WordPress.WP.I18n" />
 	<config name="text_domain" value="my-content-management" />
 
+	<!-- Check all PHP files in directory tree by default. -->
+	<arg name="extensions" value="php"/>
+	<file>.</file>
+
 	<!-- Show progress and sniff codes in all reports -->
 	<arg value="ps"/>
 

@@ -33,8 +33,8 @@
     "prettier": "^2.8.4"
   },
   "scripts": {
-    "start": "esbuild wpa-toolbar.min=src/js/wpa-toolbar.js wp-accessibility.min=src/js/wp-accessibility.js --bundle --outdir=src/js --target=es2020 --watch --sourcemap",
-    "build:js": "esbuild wpa-toolbar.min=src/js/wpa-toolbar.js wp-accessibility.min=src/js/wp-accessibility.js --bundle --outdir=src/js --target=es2020 --minify",
+    "start": "esbuild uploader.min=src/js/uploader.js --bundle --outdir=src/js --target=es2020 --watch --sourcemap",
+    "build:js": "esbuild uploader.min=src/js/uploader.js --bundle --outdir=src/js --target=es2020 --minify",
     "presetup": "find .scripts -type f -exec chmod +x {} \\;",
     "build:docs": "rm -rf docs/ && jsdoc -c hookdoc-conf.json",
     "format-php": "wp-env run composer run-script format",
