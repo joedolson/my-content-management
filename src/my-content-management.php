@@ -18,7 +18,7 @@
  * License URI: http://www.gnu.org/license/gpl-2.0.txt
  * Domain Path: lang
  * Update URI:  https://www.joedolson.com/my-content-management/
- * Version:     1.7.15
+ * Version:     1.8.0
  */
 
 /*
@@ -43,7 +43,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$mcm_version = '1.7.15';
+$mcm_version = '1.8.0';
 /**
  * Enable internationalisation
  */
@@ -109,7 +109,7 @@ function mcm_enqueue_admin_scripts() {
 			wp_enqueue_media();
 		}
 		wp_enqueue_style( 'mcm-posts', plugins_url( 'css/mcm-post.css', __FILE__ ), array(), $version );
-		wp_enqueue_script( 'mcm-admin-script', plugins_url( 'js/uploader.js', __FILE__ ), array( 'jquery' ), $version );
+		wp_enqueue_script( 'mcm-admin-script', plugins_url( 'js/uploader.js', __FILE__ ), array( 'jquery' ), $version, true );
 		wp_localize_script(
 			'mcm-admin-script',
 			'mcm_images',
@@ -118,14 +118,16 @@ function mcm_enqueue_admin_scripts() {
 			)
 		);
 		wp_enqueue_script( 'jquery-ui-autocomplete' );
-		wp_enqueue_script( 'mcm.autocomplete', plugins_url( 'js/autocomplete.js', __FILE__ ), array( 'jquery', 'jquery-ui-autocomplete' ), $version );
+		wp_enqueue_script( 'mcm.autocomplete', plugins_url( 'js/autocomplete.js', __FILE__ ), array( 'jquery', 'jquery-ui-autocomplete' ), $version, true );
 		wp_localize_script(
 			'mcm.autocomplete',
 			'mcm_ac',
 			array(
-				'post_action' => 'mcm_post_lookup',
-				'user_action' => 'mcm_user_lookup',
-				'i18n'        => array(
+				'post_action'   => 'mcm_post_lookup',
+				'user_action'   => 'mcm_user_lookup',
+				'security'      => wp_create_nonce( 'mcm-post-lookup' ),
+				'user_security' => wp_create_nonce( 'mcm-user-lookup' ),
+				'i18n'          => array(
 					'selected' => esc_html__( 'Selected', 'my-content-management' ),
 				),
 			)
@@ -138,25 +140,27 @@ add_action( 'admin_enqueue_scripts', 'mcm_enqueue_admin_scripts' );
  * AJAX post lookup.
  */
 function mcm_post_lookup() {
-	if ( isset( $_REQUEST['term'] ) ) {
-		$args = array(
-			's' => sanitize_text_field( $_REQUEST['term'] ),
-		);
-		if ( isset( $_REQUEST['post_type'] ) && '' !== $_REQUEST['post_type'] ) {
-			$args['post_type'] = sanitize_text_field( $_REQUEST['post_type'] );
-		}
-		$posts       = get_posts( apply_filters( 'mcm_filter_posts_autocomplete', $args ) );
-		$suggestions = array();
-		foreach ( $posts as $post ) {
-			setup_postdata( $post );
-			$suggestion          = array();
-			$suggestion['value'] = esc_html( $post->post_title );
-			$suggestion['id']    = $post->ID;
-			$suggestions[]       = $suggestion;
-		}
+	if ( current_user_can( 'edit_posts' ) && check_ajax_referer( 'mcm-post-lookup', 'security' ) ) {
+		if ( isset( $_REQUEST['term'] ) ) {
+			$args = array(
+				's' => sanitize_text_field( wp_unslash( $_REQUEST['term'] ) ),
+			);
+			if ( isset( $_REQUEST['post_type'] ) && '' !== $_REQUEST['post_type'] ) {
+				$args['post_type'] = sanitize_text_field( wp_unslash( $_REQUEST['post_type'] ) );
+			}
+			$posts       = get_posts( apply_filters( 'mcm_filter_posts_autocomplete', $args ) );
+			$suggestions = array();
+			foreach ( $posts as $post ) {
+				setup_postdata( $post );
+				$suggestion          = array();
+				$suggestion['value'] = esc_html( $post->post_title );
+				$suggestion['id']    = $post->ID;
+				$suggestions[]       = $suggestion;
+			}
 
-		echo esc_html( $_GET['callback'] ) . '(' . json_encode( $suggestions ) . ')';
-		exit;
+			echo esc_html( $_GET['callback'] ) . '(' . wp_json_encode( $suggestions ) . ')';
+			exit;
+		}
 	}
 }
 add_action( 'wp_ajax_mcm_post_lookup', 'mcm_post_lookup' );
@@ -166,23 +170,28 @@ add_action( 'wp_ajax_mcm_user_lookup', 'mcm_user_lookup' );
  * AJAX user lookup
  */
 function mcm_user_lookup() {
-	if ( isset( $_REQUEST['term'] ) ) {
-		$args = array();
-		if ( isset( $_REQUEST['role'] ) && '' !== $_REQUEST['role'] ) {
-			$args['role'] = sanitize_text_field( $_REQUEST['role'] );
-		}
-		$args        = apply_filters( 'mcm_filter_user_autocomplete', $args );
-		$users       = get_users( $args );
-		$suggestions = array();
-		foreach ( $users as $user ) {
-			$suggestion          = array();
-			$suggestion['value'] = esc_html( $user->user_login );
-			$suggestion['id']    = $user->ID;
-			$suggestions[]       = $suggestion;
-		}
+	if ( current_user_can( 'edit_users' ) && check_ajax_referer( 'mcm-user-lookup', 'user_security' ) ) {
+		if ( isset( $_REQUEST['term'] ) ) {
+			$args = array(
+				'search'         => '*' . sanitize_text_field( wp_unslash( $_REQUEST['term'] ) ) . '*',
+				'search_columns' => array( 'user_login', 'user_email', 'display_name' ),
+			);
+			if ( isset( $_REQUEST['role'] ) && '' !== $_REQUEST['role'] ) {
+				$args['role'] = sanitize_text_field( wp_unslash( $_REQUEST['role'] ) );
+			}
+			$args        = apply_filters( 'mcm_filter_user_autocomplete', $args );
+			$users       = get_users( $args );
+			$suggestions = array();
+			foreach ( $users as $user ) {
+				$suggestion          = array();
+				$suggestion['value'] = esc_html( $user->user_login );
+				$suggestion['id']    = $user->ID;
+				$suggestions[]       = $suggestion;
+			}
 
-		echo esc_html( $_GET['callback'] ) . '(' . json_encode( $suggestions ) . ')';
-		exit;
+			echo esc_html( $_GET['callback'] ) . '(' . wp_json_encode( $suggestions ) . ')';
+			exit;
+		}
 	}
 }
 
@@ -219,10 +228,16 @@ function mcm_show_posts( $atts ) {
 		$atts,
 		'my_content'
 	);
+	// No nonce verification, as this is intended for public query string modifications.
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended
 	if ( isset( $_GET['mcm'] ) && isset( $_GET['mcm_value'] ) ) {
-		$key          = sanitize_key( $_GET['mcm'] );
-		$args[ $key ] = sanitize_text_field( $_GET['mcm_value'] );
+		$key = sanitize_key( $_GET['mcm'] );
+		// Only allow a subset of keys to be modified via the query string.
+		if ( in_array( $key, array( 'type', 'display', 'taxonomy', 'term', 'operator', 'count', 'order', 'direction', 'meta_key', 'year', 'month', 'week', 'day', 'offset', 'id', 'custom' ), true ) ) {
+			$args[ $key ] = sanitize_text_field( $_GET['mcm_value'] );
+		}
 	}
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 	return mcm_get_show_posts( $args );
 }
@@ -274,8 +289,8 @@ function mcm_show_archive( $atts ) {
 	if ( ! $type || ! $taxonomy ) {
 		return;
 	}
-	$args    = apply_filters( 'mcm_archive_taxonomies', array(), $atts );
-	$terms   = get_terms( $taxonomy, $args );
+	$args    = apply_filters( 'mcm_archive_taxonomies', array( 'taxonomy' => $taxonomy ), $atts );
+	$terms   = get_terms( $args );
 	$output  = '';
 	$linker  = "<ul class='archive-links'>";
 	$exclude = explode( ',', $exclude );
@@ -285,7 +300,7 @@ function mcm_show_archive( $atts ) {
 			$taxo      = $term->name;
 			$tax       = $term->slug;
 			$tax_class = sanitize_title( $tax );
-			if ( ( ! empty( $exclude ) && '' !== $exclude[0] && ! in_array( $tax, $exclude, true ) ) || ( ! empty( $include ) && '' !== $include[0] && in_array( $tax, $include, true ) ) || '' === $exclude[0] && '' === $include[0] ) {
+			if ( ( ! empty( $exclude ) && '' !== $exclude[0] && ! in_array( $tax, $exclude, true ) ) || ( ! empty( $include ) && '' !== $include[0] && in_array( $tax, $include, true ) ) || ( '' === $exclude[0] && '' === $include[0] ) ) {
 				$linker .= "<li><a href='#$tax_class'>$taxo</a></li>";
 				$output .= "\n<div class='archive-group'>";
 				$output .= "<h2 class='$tax_class' id='$tax_class'>$taxo</h2>";
@@ -349,12 +364,11 @@ add_filter( 'mcm_filter_saved_data', 'mcm_transform_date_data', 10, 3 );
 /**
  * Convert saved timestamp into a date.
  *
- * @param array  $data Field data.
- * @param string $key Post meta field.
+ * @param array $data Field data.
  *
  * @return string
  */
-function mcm_reverse_date_data( $data, $key ) {
+function mcm_reverse_date_data( $data ) {
 	if ( isset( $data['type'] ) && 'date' === $data['type'] && is_numeric( $data[0] ) ) {
 		$value   = date_i18n( get_option( 'date_format', 'Y-m-d' ), $data[0] );
 		$data[0] = $value;
@@ -475,24 +489,24 @@ function mcm_munger( $atts ) {
 /**
  * Shortcode to list terms.
  *
- * @param array  $atts Shortcode attributes.
- * @param string $content Shortcode contained content.
+ * @param array $atts Shortcode attributes.
  *
  * @return string
  */
-function mcm_terms( $atts, $content ) {
-	// TODO: remove extract.
-	extract( // phpcs:ignore WordPress.PHP.DontExtract.extract_extract
-		shortcode_atts(
-			array(
-				'taxonomy'   => '',
-				'hide_empty' => 'false',
-				'show_count' => 'false',
-			),
-			$atts,
-			'my_terms'
-		)
+function mcm_terms( $atts ) {
+	$args = shortcode_atts(
+		array(
+			'taxonomy'   => '',
+			'hide_empty' => 'false',
+			'show_count' => 'false',
+		),
+		$atts,
+		'my_terms'
 	);
+
+	$taxonomy   = $args['taxonomy'];
+	$hide_empty = $args['hide_empty'];
+	$show_count = $args['show_count'];
 
 	return mcm_list_terms( $taxonomy, $hide_empty, $show_count );
 }
@@ -512,7 +526,7 @@ function mcm_list_terms( $taxonomy, $hide_empty, $show_count ) {
 		'taxonomy'   => $taxonomy,
 		'hide_empty' => $hide_empty,
 	);
-	$terms      = get_terms( $taxonomy, $args );
+	$terms      = get_terms( $args );
 	$count      = count( $terms );
 	$i          = 0;
 	$term_list  = '';
@@ -590,8 +604,10 @@ function mcm_upgrade_plugin() {
  * Add admin scripts for content management.
  */
 function mcm_add_scripts() {
-	wp_register_script( 'addfields', plugins_url( 'js/jquery.addfields.js', __FILE__ ), array( 'jquery' ) );
-	wp_register_script( 'mcm.tabs', plugins_url( 'js/tabs.js', __FILE__ ), array( 'jquery' ) );
+	global $mcm_version;
+	$version = ( SCRIPT_DEBUG ) ? $mcm_version . '-' . wp_rand( 1000, 10000 ) : $mcm_version;
+	wp_register_script( 'addfields', plugins_url( 'js/jquery.addfields.js', __FILE__ ), array( 'jquery' ), $version, false );
+	wp_register_script( 'mcm.tabs', plugins_url( 'js/tabs.js', __FILE__ ), array( 'jquery' ), $version, false );
 	wp_enqueue_script( 'addfields' );
 	wp_localize_script(
 		'addfields',
@@ -622,9 +638,6 @@ function mcm_add_scripts() {
  * Settings page
  */
 function mcm_settings_page() {
-	global $mcm_enabled;
-	$enabled = $mcm_enabled;
-	$enabled = ( isset( $_POST['mcm_enabler'] ) && isset( $_POST['mcm_posttypes'] ) ) ? map_deep( $_POST['mcm_posttypes'], 'sanitize_textarea_field' ) : $enabled;
 	?>
 	<div class='wrap mcm-settings'>
 		<h1><?php esc_html_e( 'My Content Management', 'my-content-management' ); ?></h1>
@@ -632,10 +645,11 @@ function mcm_settings_page() {
 			<div class="metabox-holder">
 				<div class="mcm-settings ui-sortable meta-box-sortables">
 					<?php
-					if ( isset( $_GET['mcm_delete'] ) ) {
+					if ( isset( $_GET['_d'] ) && wp_verify_nonce( $_GET['_d'], 'mcm-delete-nonce' ) && isset( $_GET['mcm_delete'] ) && current_user_can( 'manage_options' ) ) {
 						$message = mcm_delete_type( sanitize_key( $_GET['mcm_delete'] ) );
 						echo wp_kses_post( $message );
 					}
+					// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 					if ( isset( $_GET['mcm_edit'] ) || isset( $_GET['mcm_add'] ) ) {
 						?>
 					<div class="postbox">
@@ -655,17 +669,13 @@ function mcm_settings_page() {
 							<div>
 							<?php mcm_enabler(); ?>
 							<p>
-								<input type='submit' value='<?php esc_attr_e( 'Update Enabled Post Types', 'my-content-management' ); ?>' name='mcm_enabler' class='button-primary' /> <a class="button-secondary" href="<?php echo esc_url( admin_url( 'options-general.php?page=mcm_settings&mcm_add=new' ) ); ?>"><?php esc_html_e( 'Add new post type', 'my-content-management' ); ?></a>
+								<input type='submit' class="button button-primary button-compact" value='<?php esc_attr_e( 'Update Enabled Post Types', 'my-content-management' ); ?>' name='mcm_enabler' /> <a class="button-secondary button button-compact" href="<?php echo esc_url( admin_url( 'options-general.php?page=mcm_settings&mcm_add=new' ) ); ?>"><?php esc_html_e( 'Add new post type', 'my-content-management' ); ?></a>
 							</p>
 							</div>
 						</form>
 						</div>
 					</div>
-					<?php
-					if ( ! empty( $enabled ) ) {
-						mcm_template_setter();
-					}
-					?>
+					<?php mcm_template_setter(); ?>
 					<div class="mcm-template-guide postbox" id="get-support">
 						<h2 class='hndle'><?php esc_html_e( 'Template Tags', 'my-content-management' ); ?></h2>
 						<div class="inside">
@@ -728,7 +738,7 @@ function mcm_settings_page() {
 							</dl>
 							<p>
 							<?php
-								esc_html_e( 'Any custom field can also be referenced via shortcode, using the same pattern with the name of the custom field: <code>{custom_field_name}</code>', 'my-content-management' );
+								echo wp_kses_post( __( 'Any custom field can also be referenced via shortcode, using the same pattern with the name of the custom field: <code>{custom_field_name}</code>', 'my-content-management' ) );
 							?>
 							</p>
 						</div>
@@ -745,49 +755,55 @@ function mcm_settings_page() {
  * Enable a post type.
  */
 function mcm_enabler() {
-	if ( isset( $_POST['mcm_enabler'] ) ) {
-		$nonce = $_REQUEST['_wpnonce'];
-		if ( ! wp_verify_nonce( $nonce, 'my-content-management-nonce' ) ) {
-			wp_die( 'My Content Management: Security check failed' );
-		}
+	if ( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_enabler'] ) ) {
 		$enable            = isset( $_POST['mcm_posttypes'] ) ? map_deep( $_POST['mcm_posttypes'], 'sanitize_textarea_field' ) : array();
 		$option            = get_option( 'mcm_options' );
 		$option['enabled'] = $enable;
 		update_option( 'mcm_options', $option );
 		flush_rewrite_rules();
-		echo "<div class='updated fade'><p>" . esc_html__( 'Enabled post types updated', 'my-content-management' ) . '</p></div>';
+		wp_admin_notice(
+			esc_html__( 'Enabled post types updated', 'my-content-management' ),
+			array(
+				'type' => 'success',
+			)
+		);
 	}
 	$option  = get_option( 'mcm_options' );
 	$enabled = $option['enabled'];
 	$types   = $option['types'];
 	$checked = '';
-	echo '<fieldset aria-labelledby="available-post-types"><h3 id="available-post-types">' . esc_html__( 'Available Post Types', 'my-content-management' ) . "</h3><ul class='mcm_posttypes'>";
+	?>
+	<fieldset aria-labelledby="available-post-types">
+		<h3 id="available-post-types"><?php esc_html_e( 'Available Post Types', 'my-content-management' ); ?></h3>
+		<ul class='mcm_posttypes'>
+	<?php
 	if ( is_array( $types ) ) {
 		foreach ( $types as $key => $value ) {
 			if ( $key && ! is_int( $key ) ) {
 				if ( is_array( $enabled ) ) {
 					if ( in_array( $key, $enabled, true ) ) {
-						$checked = ' checked="checked"';
+						$checked = ' checked';
 					} else {
 						$checked = '';
 					}
 				}
-				echo "<li><input type='checkbox' value='" . esc_attr( $key ) . "' name='mcm_posttypes[]' id='mcm_" . esc_attr( $key ) . "'$checked /><label for='mcm_" . esc_attr( $key ) . "'>" . esc_html( $value[3] ) . ' (<code>' . esc_html( $key ) . "</code>)</label> <a href='" . esc_url( admin_url( "options-general.php?page=mcm_settings&mcm_edit=$key" ) ) . "'>" . esc_html__( 'Edit', 'my-content-management' ) . " '" . esc_html( $value[3] ) . "'</a> &bull; <a href='" . esc_url( admin_url( "options-general.php?page=mcm_settings&mcm_delete=$key" ) ) . "'>" . esc_html__( 'Delete', 'my-content-management' ) . "  '" . esc_html( $value[3] ) . "'</a></li>\n";
+				?>
+				<li><input type='checkbox' value='<?php echo esc_attr( $key ); ?>' name='mcm_posttypes[]' id='mcm_<?php echo esc_attr( $key ); ?>'<?php echo esc_attr( $checked ); ?> /><label for='mcm_<?php echo esc_attr( $key ); ?>'><?php echo esc_html( $value[3] ); ?> (<code><?php echo esc_html( $key ); ?></code>)</label> <a href='<?php echo esc_url( admin_url( "options-general.php?page=mcm_settings&mcm_edit=$key" ) ); ?>'><?php echo esc_html__( 'Edit', 'my-content-management' ); ?> '<?php echo esc_html( $value[3] ); ?>'</a> &bull; <a href='<?php echo esc_url( wp_nonce_url( admin_url( "options-general.php?page=mcm_settings&mcm_delete=$key" ), 'mcm-delete-nonce', '_d' ) ); ?>'><?php echo esc_html__( 'Delete', 'my-content-management' ); ?>  '<?php echo esc_html( $value[3] ); ?>'</a></li>
+				<?php
 			}
 		}
 	}
-	echo '</ul></fieldset>';
+	?>
+		</ul>
+	</fieldset>
+	<?php
 }
 
 /**
  * Save update to post type settings.
  */
 function mcm_save_updates() {
-	if ( isset( $_POST['mcm_updater'] ) ) {
-		$nonce = $_REQUEST['_wpnonce'];
-		if ( ! wp_verify_nonce( $nonce, 'my-content-management-nonce' ) ) {
-			wp_die( 'My Content Management: Security check failed' );
-		}
+	if ( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_updater'] ) ) {
 		if ( ! isset( $_POST['mcm_new'] ) ) {
 			$type     = sanitize_text_field( $_POST['mcm_type'] );
 			$option   = get_option( 'mcm_options' );
@@ -856,7 +872,9 @@ function mcm_updater() {
 	$options = get_option( 'mcm_options' );
 	$types   = $options['types'];
 	$checked = '';
-	if ( isset( $_GET['mcm_edit'] ) ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( isset( $_GET['mcm_edit'] ) && in_array( sanitize_key( $_GET['mcm_edit'] ), array_keys( $types ), true ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$type  = sanitize_key( $_GET['mcm_edit'] );
 		$event = 'mcm_edit';
 	} else {
@@ -882,6 +900,7 @@ function mcm_updater() {
 		} else {
 			$data = false;
 		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( $data && isset( $_GET['mcm_edit'] ) ) {
 			if ( ! isset( $data[4]['slug'] ) ) {
 				$data[4]['slug'] = $type;
@@ -926,6 +945,7 @@ function mcm_updater() {
 			$return .= $after;
 		}
 	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( 'new' === $type && isset( $_GET['mcm_add'] ) && 'new' === $_GET['mcm_add'] ) {
 		$return  = $before;
 		$return .= "
@@ -964,7 +984,7 @@ function mcm_updater() {
 			</div>
 		</form></div>";
 	}
-	echo $return;
+	echo wp_kses( $return, mcm_kses_elements() );
 }
 
 /**
@@ -975,11 +995,10 @@ function mcm_updater() {
  * @return string
  */
 function mcm_delete_type( $type ) {
-	$options   = get_option( 'mcm_options' );
-	$types     = $options['types'];
-	$templates = $options['templates'];
-	$enabled   = $options['enabled'];
-	print_r( $types );
+	$options = get_option( 'mcm_options' );
+	$types   = $options['types'];
+	$enabled = $options['enabled'];
+
 	if ( isset( $types[ $type ] ) ) {
 		unset( $options['types'][ $type ] );
 		unset( $options['templates'][ $type ] );
@@ -988,70 +1007,44 @@ function mcm_delete_type( $type ) {
 			unset( $options['enabled'][ $key ] );
 		}
 		update_option( 'mcm_options', $options );
-		// Translators: Custom post type name.
-		return "<div class='updated fade'><p>" . sprintf( esc_html__( 'Custom post type "%1$s" has been deleted.', 'my-content-management' ), $type ) . '</p></div>';
+		return wp_get_admin_notice(
+			// Translators: Custom post type name.
+			sprintf( esc_html__( 'Custom post type "%1$s" has been deleted.', 'my-content-management' ), $type ),
+			array(
+				'type' => 'success',
+			)
+		);
 	}
 
-	// Translators: Post type name.
-	return "<div class='error'><p>" . sprintf( esc_html__( 'Custom post type "%1$s" was not found, and could not be deleted.', 'my-content-management' ), $type ) . '</p></div>';
+	return wp_get_admin_notice(
+		// translators: Custom post type name.
+		sprintf( esc_html__( 'Custom post type "%1$s" was not found, and could not be deleted.', 'my-content-management' ), $type ),
+		array(
+			'type' => 'error',
+		)
+	);
 }
 
 /**
  * Set templates.
  */
 function mcm_template_setter() {
-	if ( isset( $_POST['mcm_save_templates'] ) ) {
-		$nonce = $_REQUEST['_wpnonce'];
-		if ( ! wp_verify_nonce( $nonce, 'my-content-management-nonce' ) ) {
-			wp_die( 'My Content Management: Security check failed' );
-		}
-		$type                         = sanitize_key( $_POST['mcm_post_type'] );
-		$option                       = get_option( 'mcm_options' );
-		$new                          = map_deep( $_POST['templates'], 'sanitize_textarea_field' );
-		$option['templates'][ $type ] = $new[ $type ];
-		update_option( 'mcm_options', $option );
-		echo "<div class='updated fade'><p>" . esc_html__( 'Post Type templates updated', 'my-content-management' ) . '</p></div>';
-	}
-	$option    = get_option( 'mcm_options' );
-	$templates = $option['templates'];
-	$enabled   = $option['enabled'];
-	$types     = $option['types'];
-	$fields    = $option['fields'];
-	$extras    = $option['extras'];
-	$return    = '';
-	$list      = array( 'div', 'ul', 'ol', 'dl', 'section' );
-	$item      = array( 'div', 'li', 'article' );
-	$default   = array(
-		'full'    => '
-<h2>{title}</h2>
-{content}
+	global $mcm_enabled;
+	$enabled = $mcm_enabled;
 
-<p>{link_title}</p>',
-		'excerpt' => '
-<h3>{title}</h3>
-{excerpt}
+	$option  = get_option( 'mcm_options' );
+	$enabled = $option['enabled'];
+	$types   = $option['types'];
+	$fields  = $option['fields'];
+	$extras  = $option['extras'];
+	$return  = '';
 
-<p>{link_title}</p>',
-		'list'    => '{link_title}',
-		'wrapper' => array(
-			'item' => array(
-				'full'    => 'div',
-				'excerpt' => 'div',
-				'list'    => 'li',
-			),
-			'list' => array(
-				'full'    => 'div',
-				'excerpt' => 'div',
-				'list'    => 'ul',
-			),
-		),
-	);
 	if ( is_array( $enabled ) ) {
-
-		$return = "<div class='postbox' id='mcm-template-settings'>
-		<h2 class='hndle'><span>" . esc_html__( 'Template Manager', 'my-content-management' ) . "</span></h2>
+		$return  = "<div class='postbox' id='mcm-template-settings'>
+		<h2 class='hndle'><span>" . esc_html__( 'Template Information', 'my-content-management' ) . "</span></h2>
 			<div class='inside'>";
-		$tabs   = "<ul class='tabs'>";
+		$return .= '<p>' . esc_html__( 'The template editor was removed in version 1.8.', 'my-content-management' ) . '</p>';
+		$tabs    = "<ul class='tabs'>";
 		foreach ( $enabled as $value ) {
 			$tabs .= "<li><a href='#$value-container'>" . $types[ $value ][2] . '</a></li>';
 		}
@@ -1061,8 +1054,6 @@ function mcm_template_setter() {
 			if ( isset( $types[ $value ] ) ) {
 				$pointer       = array();
 				$display_value = str_replace( 'mcm_', '', $value );
-				$template      = ( isset( $templates[ $value ] ) ) ? $templates[ $value ] : $default;
-				$label         = $types[ $value ];
 				$extra_fields  = array();
 				foreach ( $extras as $k => $v ) {
 					if ( is_string( $v[0] ) && $v[0] === $value ) {
@@ -1085,10 +1076,10 @@ function mcm_template_setter() {
 					foreach ( $extra_fields as $k => $v ) {
 						if ( is_array( $v ) ) {
 							foreach ( $v as $f ) {
-								$show_fields .= "<p><code>&#123;$f[0]&#125;</code>: $f[1]</p>";
+								$show_fields .= "<p><code>get_post_meta( \$post->ID, '$f[0]', true );</code>: $f[1]</p>";
 							}
 						} else {
-							$show_fields .= "<p><code>&#123;$v[0]&#125;</code>: $v[1]</p>";
+							$show_fields .= "<p><code>get_post_meta( \$post->ID, '$v[0]', true );</code>: $v[1]</p>";
 						}
 					}
 				} else {
@@ -1099,60 +1090,21 @@ function mcm_template_setter() {
 					$extension = '<h4>Glossary Extension</h4>
 						<p>' . __( 'The glossary extension to My Content Management is enabled.', 'my-content-management' ) . "</p>
 						<ul>
-						<li><code>[alphabet numbers='true']</code>: " . __( 'displays list of linked first characters represented in your Glossary. (Roman alphabet only, including numbers 0-9 by default.)', 'my-content-management' ) . "</li>
-						<li><code>[term id='' term='']</code>: " . __( 'displays value of term attribute linked to glossary term with ID attribute.', 'my-content-management' ) . '</li>
-						<li><strong>' . __( 'Feature', 'my-content-management' ) . ':</strong> ' . __( 'Adds links throughout content for each term in your glossary.', 'my-content-management' ) . '</li>
-						<li><strong>' . __( 'Feature', 'my-content-management' ) . ':</strong> ' . __( 'Adds character headings to each section of your glossary list.', 'my-content-management' ) . '</li>
+							<li><code>[alphabet numbers='true']</code>: " . __( 'displays list of linked first characters represented in your Glossary. (Roman alphabet only, including numbers 0-9 by default.)', 'my-content-management' ) . "</li>
+							<li><code>[term id='' term='']</code>: " . __( 'displays value of term attribute linked to glossary term with ID attribute.', 'my-content-management' ) . '</li>
+							<li><strong>' . __( 'Feature', 'my-content-management' ) . ':</strong> ' . __( 'Adds links throughout content for each term in your glossary.', 'my-content-management' ) . '</li>
+							<li><strong>' . __( 'Feature', 'my-content-management' ) . ':</strong> ' . __( 'Adds character headings to each section of your glossary list.', 'my-content-management' ) . '</li>
 						</ul>';
 				}
 				if ( '' !== $show_fields ) {
-					$show_attributes = '<h3>' . __( 'Fields attributes:', 'my-content-management' ) . '</h3><p><code>before</code>: ' . __( 'Add text before field', 'my-content-management' ) . '</p><p><code>after</code>: ' . __( 'Add text after field', 'my-content-management' ) . '</p><p>Sample: <code>{_field before=">>" after="<<"}</code></p>';
-					$show_fields    .= $show_attributes;
-					$show_fields     = "<div class='extra_fields'><h3>" . __( 'Added custom fields:', 'my-content-management' ) . "</h3>$show_fields</div>";
+					$show_fields = '<h3>' . __( 'Custom fields:', 'my-content-management' ) . "</h3>$show_fields";
 				}
-				$extension = ( '' !== $extension ) ? "<div class='extra_fields'>$extension</div>" : '';
 				// Translators: Post type name.
 				$return .= "<div id='$value-container' class='wptab'><h3>" . sprintf( __( '%s Templates', 'my-content-management' ), $types[ $value ][2] ) . '</h3>
 						<p>' . __( 'Example shortcode:', 'my-content-management' ) . "<br /><code>[my_content type='$display_value' display='full' taxonomy='mcm_category_$display_value' order='menu_order']</code></p>
-						<form method='post' action='" . admin_url( 'options-general.php?page=mcm_settings' ) . "'>
-						<div><input type='hidden' name='_wpnonce' value='" . wp_create_nonce( 'my-content-management-nonce' ) . "' /></div>
-						<div><input type='hidden' name='mcm_post_type' value='$value' /></div>
-						<div>
-						<fieldset>
-							<legend>" . __( 'Full', 'my-content-management' ) . "</legend>
-							<p>
-								<label for='mcm_full_list_wrapper_$value'>" . __( 'List Wrapper', 'my-content-management' ) . "</label> <select name='templates[$value][wrapper][list][full]' id='mcm_full_list_wrapper_$value'>" . mcm_option_list( $list, $template['wrapper']['list']['full'] ) . "</select> <label for='mcm_full_item_wrapper_$value'>" . __( 'Item Wrapper', 'my-content-management' ) . "</label> <select name='templates[$value][wrapper][item][full]' id='mcm_full_item_wrapper_$value'>" . mcm_option_list( $item, $template['wrapper']['item']['full'] ) . "</select>
-							</p>
-							<p>
-								<label for='mcm_full_wrapper_$value'>" . __( 'Full Template', 'my-content-management' ) . "</label><br /> <textarea name='templates[$value][full]' id='mcm_full_wrapper_$value' rows='7' cols='60'>" . wp_unslash( esc_textarea( $template['full'] ) ) . '</textarea>
-							</p>
-						</fieldset>
-						<fieldset>
-							<legend>' . __( 'Excerpt', 'my-content-management' ) . "</legend>
-							<p>
-								<label for='mcm_excerpt_list_wrapper_$value'>" . __( 'List Wrapper', 'my-content-management' ) . "</label> <select name='templates[$value][wrapper][list][excerpt]' id='mcm_excerpt_list_wrapper_$value'>" . mcm_option_list( $list, $template['wrapper']['list']['excerpt'] ) . "</select> <label for='mcm_excerpt_item_wrapper_$value'>" . __( 'Item Wrapper', 'my-content-management' ) . "</label> <select name='templates[$value][wrapper][item][excerpt]' id='mcm_excerpt_item_wrapper_$value'>" . mcm_option_list( $item, $template['wrapper']['item']['excerpt'] ) . "</select>
-							</p>
-							<p>
-								<label for='mcm_excerpt_wrapper_$value'>" . __( 'Excerpt Template', 'my-content-management' ) . "</label><br /> <textarea name='templates[$value][excerpt]' id='mcm_excerpt_wrapper_$value' rows='3' cols='60'>" . wp_unslash( esc_textarea( $template['excerpt'] ) ) . '</textarea>
-							</p>
-						</fieldset>
-						<fieldset>
-							<legend>' . __( 'List', 'my-content-management' ) . "</legend>
-							<p>
-								<label for='mcm_list_list_wrapper_$value'>" . __( 'List Wrapper', 'my-content-management' ) . "</label> <select name='templates[$value][wrapper][list][list]' id='mcm_list_list_wrapper_$value'>" . mcm_option_list( $list, $template['wrapper']['list']['list'] ) . "</select> <label for='mcm_list_item_wrapper_$value'>" . __( 'Item Wrapper', 'my-content-management' ) . "</label> <select name='templates[$value][wrapper][item][list]' id='mcm_list_item_wrapper_$value'>" . mcm_option_list( $item, $template['wrapper']['item']['list'] ) . "</select>
-							</p>
-							<p>
-								<label for='mcm_list_wrapper_$value'>" . __( 'List Template', 'my-content-management' ) . "</label><br /> <textarea name='templates[$value][list]' id='mcm_list_wrapper_$value' rows='1' cols='60'>" . wp_unslash( esc_textarea( $template['list'] ) ) . '</textarea>
-							</p>
-						</fieldset>';
-					// Translators: Template name.
-					$return .= "<p><input type='submit' value='" . sprintf( __( 'Update %s Templates', 'my-content-management' ), $label[2] ) . "' name='mcm_save_templates' class='button-primary' />
-						</p>
-						</div>
-						</form>
 						$show_fields
 						$extension
-						<h3>" . __( 'Naming for theme templates', 'my-content-management' ) . '</h3>
+						<h3>" . __( 'Theme templates', 'my-content-management' ) . '</h3>
 						<ul>
 							<li>' . __( 'Theme template for this taxonomy:', 'my-content-management' ) . " <code>taxonomy-mcm_category_$display_value.php</code></li>
 							<li>" . __( 'Theme template for this custom post type:', 'my-content-management' ) . " <code>single-mcm_$display_value.php</code></li>
@@ -1164,21 +1116,21 @@ function mcm_template_setter() {
 		$return .= '</div>
 			</div>';
 	}
-	echo $return;
+	echo wp_kses_post( $return );
 }
 
 /**
  * Return a list of options.
  *
- * @param array  $array Options.
+ * @param array  $options Options.
  * @param string $current Selected option.
  *
  * @return string
  */
-function mcm_option_list( $array, $current ) {
+function mcm_option_list( $options, $current ) {
 	$return = '';
-	if ( is_array( $array ) ) {
-		foreach ( $array as $key ) {
+	if ( is_array( $options ) ) {
+		foreach ( $options as $key ) {
 			$checked = ( $key === $current && '' !== $current ) ? ' selected="selected"' : '';
 			$return .= "<option value='$key'$checked>&lt;$key&gt; </option>\n";
 		}
@@ -1288,62 +1240,36 @@ function mcm_delete_custom_field_support( $fieldset, $post_type ) {
 }
 
 /**
- * Show assigned fields for a given post type.
+ * List of available post types as links to loda form or array of valid keys.
  *
- * @param string $show Form to show.
- * @param string $post_type Post type.
- * @param bool   $echo False to return.
+ * @param string $return_type Return type, either 'echo' or 'keys'.
  *
- * @return string
+ * @return string|array Returns HTML string if 'echo', array of keys if 'keys'.
  */
-function mcm_fields( $show = 'assign', $post_type = false, $echo = true ) {
-	if ( isset( $_POST['mcm_custom_fields'] ) ) {
-		$nonce = $_REQUEST['_wpnonce'];
-		if ( ! wp_verify_nonce( $nonce, 'my-content-management-nonce' ) ) {
-			wp_die( 'My Content Management: Security check failed' );
-		}
-		$extras = map_deep( $_POST['mcm_field_extras'], 'sanitize_textarea_field' );
-		foreach ( $extras as $key => $value ) {
-			if ( 'on' === $value ) {
-				mcm_add_custom_field_support( $key, $post_type );
-			} else {
-				mcm_delete_custom_field_support( $key, $post_type );
-			}
-		}
-		echo "<div class='updated fade'><p>" . esc_html__( 'Custom fields for this post type updated', 'my-content-management' ) . '</p></div>';
-	}
-	$option  = get_option( 'mcm_options' );
-	$extras  = $option['extras'];
-	$checked = '';
-	$return  = '';
+function mcm_fields( $return_type = 'echo' ) {
+	$option = get_option( 'mcm_options' );
+	$extras = $option['extras'];
+	$return = '';
 	if ( is_array( $extras ) ) {
 		foreach ( $extras as $key => $value ) {
-			$page        = $post_type;
-			$checked_off = ' checked="checked"';
-			if ( ! is_array( $value[0] ) ) {
-				$checked_on = ( $value[0] === $page ) ? ' checked="checked"' : '';
-			} elseif ( in_array( $page, $value[0], true ) ) {
-				$checked_on = ( in_array( $page, $value[0], true ) ) ? ' checked="checked"' : '';
-			} else {
-				$checked_off = ' checked="checked"';
-				$checked_on  = '';
-			}
-			$k     = urlencode( $key );
+			$k     = rawurlencode( $key );
 			$group = wp_unslash( $key );
 			$key   = sanitize_key( $key );
 
 			$current = '';
-			if ( isset( $_GET['mcm_fields_edit'] ) && urlencode( sanitize_text_field( $_GET['mcm_fields_edit'] ) ) === $k ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( isset( $_GET['mcm_fields_edit'] ) && rawurlencode( sanitize_text_field( $_GET['mcm_fields_edit'] ) ) === $k ) {
 				$current = ' aria-current="true"';
 			}
-			$return .= "<li><a class='button-secondary'$current href='" . esc_url( admin_url( "options-general.php?page=mcm_custom_fields&mcm_fields_edit=$k" ) ) . "'>$group</a></li>";
+			$return .= "<li><a class='button button-compact button-secondary'$current href='" . esc_url( admin_url( "options-general.php?page=mcm_custom_fields&mcm_fields_edit=$k" ) ) . "'>$group</a></li>";
 		}
 	}
-	$return = '<h3>' . __( 'Fieldsets', 'my-content-management' ) . "</h3><ul class='mcm_customfields'>" . $return . '</ul>';
-	if ( ! $echo ) {
-		return $return;
+	$return = '<ul class="mcm_customfields">' . $return . '</ul>';
+
+	if ( 'keys' === $return_type ) {
+		return array_keys( $extras );
 	} else {
-		echo $return;
+		echo wp_kses_post( $return );
 	}
 }
 
@@ -1351,13 +1277,16 @@ function mcm_fields( $show = 'assign', $post_type = false, $echo = true ) {
  * Pass field update to function that handles that type of update.
  */
 function mcm_fields_updater() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( ! isset( $_GET['mcm_fields_edit'] ) ) {
 		// Creating a new fieldset, so fetch the blank fieldset form.
 		mcm_get_fieldset();
 	}
-	if ( isset( $_GET['mcm_fields_edit'] ) ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$mcm_field_edit_key = isset( $_GET['mcm_fields_edit'] ) && in_array( $_GET['mcm_fields_edit'], mcm_fields( 'keys' ), true ) ? sanitize_text_field( $_GET['mcm_fields_edit'] ) : '';
+	if ( $mcm_field_edit_key ) {
 		// Editing a fieldset, so get the completed fieldset form.
-		mcm_get_fieldset( sanitize_text_field( $_GET['mcm_fields_edit'] ) );
+		mcm_get_fieldset( $mcm_field_edit_key );
 	}
 }
 
@@ -1566,7 +1495,7 @@ function mcm_get_fieldset( $fieldset = false ) {
 				$form .= "
 				<tr class='mcm_custom_fields_form $odd'>
 					<td>
-						<a href='#' class='up'><span>" . esc_html__( 'Move Up', 'my-content-management' ) . "</span></a> <a href='#' class='down'><span>" . esc_html__( 'Move Down', 'my-content-management' ) . "</span></a>
+						<a href='#' class='up'><span class='dashicons dashicons-arrow-up-alt2' aria-hidden='true'></span><span class='screen-reader-text'>" . esc_html__( 'Move Up', 'my-content-management' ) . "</span></a> <a href='#' class='down'><span class='dashicons dashicons-arrow-down-alt2' aria-hidden='true'></span><span class='screen-reader-text'>" . esc_html__( 'Move Down', 'my-content-management' ) . "</span></a>
 					</td>
 					<td>
 						<input type='hidden' name='mcm_field_key[]'  value='$value[0]' />
@@ -1627,13 +1556,13 @@ function mcm_get_fieldset( $fieldset = false ) {
 	$del_field = esc_html__( 'Remove last field', 'my-content-management' );
 	$form     .= '<p><input type="button" class="button-secondary add_field" value="' . esc_attr( $add_field ) . '" class="button" /> <input type="button" class="button-secondary del_field" value="' . esc_attr( $del_field ) . '" class="button" /></p>';
 
-	echo $form;
+	echo wp_kses( $form, mcm_kses_elements() );
 }
 
 /**
  * Execute update of a fieldset.
  *
- * @param array $post POST data.
+ * @param array $post POST data. Expected to be sanitized and nonce checked.
  *
  * @return string
  */
@@ -1652,8 +1581,8 @@ function mcm_update_custom_fieldset( $post ) {
 	$repeatable   = ( isset( $post['mcm_field_repeatable'] ) ) ? $post['mcm_field_repeatable'] : false;
 	$count        = count( $labels );
 	$delete_count = count( $delete );
-	// ID fieldset.
-	$fieldset = ( isset( $_GET['mcm_fields_edit'] ) ) ? sanitize_text_field( $_GET['mcm_fields_edit'] ) : false;
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$fieldset = ( isset( $_GET['mcm_fields_edit'] ) && in_array( $_GET['mcm_fields_edit'], mcm_fields( 'keys' ), true ) ) ? sanitize_text_field( $_GET['mcm_fields_edit'] ) : false;
 	if ( isset( $post['mcm_new_fieldset'] ) ) {
 		$fieldset = $post['mcm_new_fieldset'];
 		$added    = __( 'added', 'my-content-management' );
@@ -1681,9 +1610,7 @@ function mcm_update_custom_fieldset( $post ) {
 	}
 
 	for ( $i = 0; $i < $count; $i++ ) {
-		if ( in_array( $i, $delete, true ) ) {
-			// Nothing happens. Don't save changes if deleting.
-		} else {
+		if ( ! in_array( $i, $delete, true ) ) {
 			$repetition = ( isset( $repeatable[ $i ] ) ) ? 'true' : '';
 			if ( '' !== $keys[ $i ] ) {
 				if ( 'select' === $types[ $i ] || 'checkboxes' === $types[ $i ] ) {
@@ -1772,20 +1699,26 @@ add_action( 'admin_menu', 'mcm_add_support_page' );
  * Custom field management admin screen.
  */
 function mcm_configure_custom_fields() {
-	if ( isset( $_POST['mcm_custom_fieldsets'] ) ) {
-		$message = mcm_update_custom_fieldset( map_deep( $_POST, 'sanitize_text_field' ) );
+	if ( isset( $_POST['_wpnonce'] ) && wp_verify_nonce( $_POST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_custom_fieldsets'] ) ) {
+		$message = mcm_update_custom_fieldset( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
 	} else {
 		$message = false;
 	}
 	if ( $message ) {
 		wp_admin_notice( $message );
 	}
-	if ( isset( $_GET['mcm_fields_edit'] ) ) {
-		$append = '&mcm_fields_edit=' . urlencode( sanitize_text_field( $_GET['mcm_fields_edit'] ) );
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$field_edit_key_set = isset( $_GET['mcm_fields_edit'] ) ? rawurlencode( sanitize_text_field( $_GET['mcm_fields_edit'] ) ) : false;
+	if ( $field_edit_key_set ) {
+		$field_keys = mcm_fields( 'keys' );
+		if ( in_array( $field_edit_key_set, $field_keys, true ) ) {
+			$append = '&mcm_fields_edit=' . $field_edit_key_set;
+		} else {
+			$append = '';
+		}
 	} else {
 		$append = '';
 	}
-	$fields = mcm_fields( 'edit', false, false );
 	?>
 	<div class="wrap">
 		<h2 class='hndle'><?php esc_html_e( 'My Content Management / Manage Custom Fields', 'my-content-management' ); ?></h2>
@@ -1796,7 +1729,7 @@ function mcm_configure_custom_fields() {
 						<h2 class='hndle'><?php esc_html_e( 'Manage Custom Fieldsets', 'my-content-management' ); ?></h2>
 						<div class="inside">
 							<p><?php esc_html_e( 'If the input type is a Select box, enter the selectable options as a comma-separated list in the Description/Options field.', 'my-content-management' ); ?></p>
-							<?php echo $fields; ?>
+							<?php mcm_fields(); ?>
 							<form method='post' action='<?php echo esc_url( admin_url( "options-general.php?page=mcm_custom_fields$append" ) ); ?>'>
 								<div><input type='hidden' name='_wpnonce' value='<?php echo esc_attr( wp_create_nonce( 'my-content-management-nonce' ) ); ?>' /></div>
 								<div>
@@ -1820,7 +1753,8 @@ function mcm_configure_custom_fields() {
  * Enqueue styles.
  */
 function mcm_styles() {
-	wp_enqueue_style( 'mcm.styles', plugins_url( 'css/mcm-styles.css', __FILE__ ) );
+	global $mcm_version;
+	wp_enqueue_style( 'mcm.styles', plugins_url( 'css/mcm-styles.css', __FILE__ ), array(), $mcm_version );
 }
 
 /**
