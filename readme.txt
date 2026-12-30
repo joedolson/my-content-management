@@ -62,6 +62,7 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 * Updated PHP requirements to PHP 8.1.
 * Updated WordPress requirements to WP 6.7
 * Implemented WordPress Extras in PHPCS
+* Removed dead code paths.
 * Hardening
 
 = 1.7.15 =
