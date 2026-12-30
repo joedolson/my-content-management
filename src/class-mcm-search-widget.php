@@ -27,7 +27,7 @@ class Mcm_Search_Widget extends WP_Widget {
 	/**
 	 * Construct.
 	 */
-	function __construct() {
+	public function __construct() {
 		parent::__construct( false, $name = esc_html__( 'Custom Post Search', 'my-content-management' ), array( 'customize_selective_refresh' => true ) );
 	}
 
@@ -37,7 +37,7 @@ class Mcm_Search_Widget extends WP_Widget {
 	 * @param array $args Widget arguments.
 	 * @param array $instance Instance.
 	 */
-	function widget( $args, $instance ) {
+	public function widget( $args, $instance ) {
 		$before_widget = $args['before_widget'];
 		$after_widget  = $args['after_widget'];
 		$before_title  = $args['before_title'];
@@ -57,7 +57,7 @@ class Mcm_Search_Widget extends WP_Widget {
 	 *
 	 * @param array $instance Instance data.
 	 */
-	function form( $instance ) {
+	public function form( $instance ) {
 		$post_type = isset( $instance['mcm_widget_post_type'] ) ? esc_attr( $instance['mcm_widget_post_type'] ) : '';
 		$title     = isset( $instance['title'] ) ? esc_attr( $instance['title'] ) : '';
 		?>
@@ -76,12 +76,10 @@ class Mcm_Search_Widget extends WP_Widget {
 			);
 			$post_types = '';
 			foreach ( $posts as $v ) {
-				$name        = $v->name;
-				$label       = $v->labels->name;
-				$selected    = ( $post_type === $name ) ? ' selected="selected"' : '';
-				$post_types .= "<option value='" . esc_attr( $name ) . "'$selected>" . esc_html( $label ) . "</option>\n";
+				$name  = $v->name;
+				$label = $v->labels->name;
+				echo '<option value="' . esc_attr( $name ) . '"' . selected( $post_type, $name, false ) . '>' . esc_html( $label ) . '</option>' . PHP_EOL;
 			}
-			echo $post_types;
 			?>
 			</select>
 		</p>
@@ -96,7 +94,7 @@ class Mcm_Search_Widget extends WP_Widget {
 	 *
 	 * @return array
 	 */
-	function update( $new_instance, $old_instance ) {
+	public function update( $new_instance, $old_instance ) {
 		$instance                         = $old_instance;
 		$instance['mcm_widget_post_type'] = sanitize_text_field( $new_instance['mcm_widget_post_type'] );
 		$instance['title']                = sanitize_text_field( $new_instance['title'] );
