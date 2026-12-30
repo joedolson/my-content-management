@@ -10,6 +10,28 @@
  */
 class MCM_Field_Rendering_Test extends WP_UnitTestCase {
 	/**
+	 * Verify that custom field settings cannot be changed by users without the required capability.
+	 */
+	public function test_custom_field_settings_require_manage_options() {
+		$user = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $user );
+
+		$before = get_option( 'mcm_options' );
+		$result = mcm_update_custom_fieldset(
+			array(
+				'mcm_new_fieldset'  => 'Test fieldset',
+				'mcm_field_key'     => array( 'test_field' ),
+				'mcm_field_label'   => array( 'Test field' ),
+				'mcm_field_type'    => array( 'text' ),
+				'mcm_field_options' => array( '' ),
+			)
+		);
+
+		$this->assertSame( 'You do not have permission to update custom fields.', $result );
+		$this->assertSame( $before, get_option( 'mcm_options' ) );
+	}
+
+	/**
 	 * Test individual field types.
 	 *
 	 * @dataProvider field_types

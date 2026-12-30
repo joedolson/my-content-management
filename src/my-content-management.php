@@ -1576,6 +1576,10 @@ function mcm_get_fieldset( $fieldset = false ) {
  * @return string
  */
 function mcm_update_custom_fieldset( $post ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return esc_html__( 'You do not have permission to update custom fields.', 'my-content-management' );
+	}
+
 	$option     = get_option( 'mcm_options' );
 	$array      = array();
 	$simplified = array();
@@ -1708,7 +1712,11 @@ add_action( 'admin_menu', 'mcm_add_support_page' );
  * Custom field management admin screen.
  */
 function mcm_configure_custom_fields() {
-	if ( isset( $_POST['_wpnonce'] ) && wp_verify_nonce( $_POST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_custom_fieldsets'] ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		if ( isset( $_POST['_wpnonce'] ) || isset( $_POST['mcm_custom_fieldsets'] ) ) {
+			wp_die( esc_html__( 'You do not have permission to update custom fields.', 'my-content-management' ), '', array( 'response' => 403 ) );
+		}
+	} elseif ( isset( $_POST['_wpnonce'] ) && wp_verify_nonce( $_POST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_custom_fieldsets'] ) ) {
 		$message = mcm_update_custom_fieldset( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
 	} else {
 		$message = false;
