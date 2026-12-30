@@ -2,21 +2,21 @@
 Contributors: joedolson
 Donate link: http://www.joedolson.com/donate/
 Tags: custom post types, post types, faq, testimonials, staff, glossary, sidebars, content management
-Requires at least: 4.9
-Tested up to: 6.8
+Requires at least: 6.7
+Tested up to: 7.2
 License: GPLv2 or later
 Text domain: my-content-management
 Update URI: https://www.joedolson.com
-Stable tag: 1.7.15
+Stable tag: 1.8.0
 
 Creates common custom post types for advanced content management: FAQ, Testimonials, people (staff, contributors, etc.), and others!
 
 == Description ==
-My Content Management creates a set of custom post types, each with a custom taxonomy and a set of commonly needed custom fields. A single common interface to create popularly desired content tools. 
+My Content Management creates a set of custom post types, each with a custom taxonomy and a set of commonly needed custom fields. A single common interface to create popularly desired content tools.
 
 In addition to the default post types and field groups, you can create new custom post types, create new groups of custom fields, and edit the post types and custom field groups that are built in.
 
-There's no default styling in My Content Management, so you won't have any problems with conflicts between the plug-in and your theme. There is default HTML, but it can be 100% replaced through the included templating system, or by creating your own theme template documents to display these specific content types. 
+There's no default styling in My Content Management, so you won't have any problems with conflicts between the plug-in and your theme. There is default HTML, but it can be 100% replaced through the included templating system, or by creating your own theme template documents to display these specific content types.
 
 = Support =
 
@@ -55,6 +55,14 @@ Create a site map for a specific post type and taxonomy using the [my_archive ty
 The "id" attribute is not supported in the [my_archive] shortcode. (That would be silly.) The [my_archive] shortcode does support a "show_links" attribute which will turn on a navigation list to navigate to each displayed category.
 
 == Changelog ==
+
+= 1.8.0 =
+
+* Removed template editor.
+* Updated PHP requirements to PHP 8.1.
+* Updated WordPress requirements to WP 6.7
+* Implemented WordPress Extras in PHPCS
+* Hardening
 
 = 1.7.15 =
 
@@ -274,7 +282,7 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 
 = 1.4.15 =
 
-* Deleted obsolete function 
+* Deleted obsolete function
 * Fixed various PHP notices
 * Feature: related posts input field
 
@@ -405,9 +413,9 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 * New feature: Added file uploads option to custom field options.
 * Bug fix: function mcm_custom_field() did not exist.
 * Assorted bug fixes, [courtesy Juliette](http://wordpress.org/support/topic/few-small-bugsfixes-undefined-variables-and-such)
-* Bug fix: Upgrade bug that could wipe out custom fieldsets. Yikes! 
+* Bug fix: Upgrade bug that could wipe out custom fieldsets. Yikes!
 * Bug fix: Empty custom fields returned template tags instead of blank fields.
-* Removed Glossary Filter plug-in so that plug-in can be maintained independently. 
+* Removed Glossary Filter plug-in so that plug-in can be maintained independently.
 
 = 1.3.2 =
 
@@ -435,7 +443,7 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 = 1.2.7 =
 
 * Bug fix: Widget category limits did not work.
-* Bug fix: Widget saving of template type did not work. 
+* Bug fix: Widget saving of template type did not work.
 
 = 1.2.6 =
 
@@ -452,8 +460,8 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 * Added options for limiting by year, month, week, and day to shortcode.
 * Added ability to edit the URL slug used by each custom post type.
 * Added limiting by category to widget.
-* Added automatic filtering of custom post types single-post view to use Full template as defined in back-end. 
-* Fixed a variety of minor bugs. 
+* Added automatic filtering of custom post types single-post view to use Full template as defined in back-end.
+* Fixed a variety of minor bugs.
 
 = 1.2.4 =
 
@@ -491,7 +499,7 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 
 * Released 4/2/2012
 * Added title as an option for widgets.
-* Added 'cache' attribute to shortcodes. 
+* Added 'cache' attribute to shortcodes.
 * Added support for showing lists incorporating multiple post types.
 * Added editor for post type settings.
 * Added ability to add new custom post type.
@@ -521,10 +529,10 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 
 * Added supplemental plug-in to provide a glossary filter for content and an alphabet anchor list for glossaries.
 * Glossary post type has option to include headings to correspond to alphabet anchor list.
-* Added shortcode to display archive of entire custom taxonomy organized by term. 
+* Added shortcode to display archive of entire custom taxonomy organized by term.
 * Added option to use My Content Management shortcodes with any post type, not just those created by My Content Management
 * Added generic additional post type called 'Resources'
-* Added ability to use a custom template with a given shortcode. 
+* Added ability to use a custom template with a given shortcode.
 * Bug fix: Template manager didn't appear immediately when enabling first custom post type
 * Bug fix: Errors if disabling all custom post types
 * Bug fix: Template manager sometimes showed custom fields not related to the current custom post type.
@@ -551,7 +559,7 @@ The "id" attribute is not supported in the [my_archive] shortcode. (That would b
 
 * Fixes two bugs with custom taxonomy limits, courtesy @nickd32
 
-= 1.0.2 = 
+= 1.0.2 =
 
 * Defined custom fields for testimonials and quotes were not appearing.
 * Added 'title' as a custom field for testimonials and quotes.
