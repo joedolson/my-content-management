@@ -96,7 +96,7 @@ function mcm_posttypes_messages( $messages ) {
 	if ( is_array( $enabled ) ) {
 		foreach ( $enabled as $key ) {
 			$value            = $types[ $key ];
-			$url                = esc_url( get_permalink( $post_ID ) );
+			$url              = esc_url( get_permalink( $post_ID ) );
 			$messages[ $key ] = array(
 				0  => '', // Unused. Messages start at index 1.
 				// Translators: 1 Post type singular name, 2 link to listing.
