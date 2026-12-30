@@ -203,6 +203,8 @@ function mcm_get_show_posts( $atts ) {
 					);
 				}
 			}
+			// If term is not a string, cast it before passing to strpos.
+			$term = (string) $term;
 			// if there are multiple taxonomies and multiple terms.
 			if ( false !== strpos( $taxonomy, ',' ) && false !== strpos( $term, ',' ) ) {
 				$terms     = explode( ',', $term );
@@ -449,8 +451,8 @@ function mcm_get_custom_field( $field, $id = '', $fallback = false, $return_type
 	if ( $single ) {
 		$custom_field = ( $meta ) ? $meta : $fallback;
 	} elseif ( 'string' === $return_type ) {
-		foreach ( $meta as $field ) {
-			$custom_field .= ( $field ) ? $field : $fallback;
+		foreach ( $meta as $f ) {
+			$custom_field .= ( '' !== $f ) ? $f : $fallback;
 		}
 	} else {
 		return $meta;
