@@ -292,7 +292,7 @@ function mcm_build_custom_box( $post, $fields ) {
 	// Run once.
 	$id = addslashes( $fields['args']['group'] );
 	if ( ! $nonce_flag ) {
-		mcm_echo_nonce();
+		wp_nonce_field( plugin_basename( __FILE__ ), 'mcm_nonce_name' );
 		$nonce_flag = true;
 	}
 	mcm_echo_hidden( $fields['args'][ $id ], $id );
@@ -302,7 +302,7 @@ function mcm_build_custom_box( $post, $fields ) {
 	$i = 0;
 	foreach ( $fields['args'][ $id ] as $key => $field ) {
 		if ( 'repeatable' !== $key ) {
-			echo mcm_field_html( $field );
+			mcm_field_html( $field );
 			++$i;
 		}
 	}
@@ -313,31 +313,39 @@ function mcm_build_custom_box( $post, $fields ) {
  * Generate field HTML for a given field type.
  *
  * @param array $args Field settings.
- *
- * @return string
  */
 function mcm_field_html( $args ) {
 	switch ( $args[3] ) {
 		case 'textarea':
-			return mcm_text_area( $args );
+			mcm_text_area( $args );
+			break;
 		case 'select':
-			return mcm_select( $args );
+			mcm_select( $args );
+			break;
 		case 'checkbox':
-			return mcm_checkbox( $args );
+			mcm_checkbox( $args );
+			break;
 		case 'checkboxes':
-			return mcm_checkboxes( $args );
+			mcm_checkboxes( $args );
+			break;
 		case 'upload':
-			return mcm_upload_field( $args );
+			mcm_upload_field( $args );
+			break;
 		case 'chooser':
-			return mcm_chooser_field( $args );
+			mcm_chooser_field( $args );
+			break;
 		case 'richtext':
-			return mcm_rich_text_area( $args );
+			mcm_rich_text_area( $args );
+			break;
 		case 'post-relation':
-			return mcm_post_relation( $args );
+			mcm_post_relation( $args );
+			break;
 		case 'user-relation':
-			return mcm_user_relation( $args );
+			mcm_user_relation( $args );
+			break;
 		default:
-			return mcm_text_field( $args, $args[3] );
+			mcm_text_field( $args, $args[3] );
+			break;
 	}
 }
 
@@ -345,111 +353,105 @@ function mcm_field_html( $args ) {
  * Output an uploader field.
  *
  * @param array $args Field arguments.
- *
- * @return string
  */
 function mcm_upload_field( $args ) {
 	global $post;
-	$args[1]     = wp_unslash( $args[1] );
-	$description = wp_unslash( $args[2] );
-	// adjust data.
-	$single   = true;
-	$download = '';
-	if ( isset( $args[4] ) && 'true' === $args[4] ) {
-		$single = false;
-	}
-	$args[2] = get_post_meta( $post->ID, $args[0], $single );
-	if ( ! empty( $args[2] ) && '0' !== (string) $args[2] ) {
-		if ( $single ) {
-			$download = '<div><a href="' . $args[2] . '">View ' . $args[1] . '</a></div>';
-		} else {
-			$download = '<ul>';
-			$i        = 0;
-			foreach ( $args[2] as $file ) {
-				if ( '' !== $file ) {
-					$short     = str_replace( site_url(), '', $file );
-					$download .= '<li><input type="checkbox" id="del-' . $args[0] . $i . '" name="mcm_delete[' . $args[0] . '][]" value="' . $file . '" /> <label for="del-' . $args[0] . $i . '">' . esc_html__( 'Delete', 'my-content-management' ) . '</label> <a href="' . esc_url( $file ) . '">' . esc_html( $short ) . '</a></li>';
-					++$i;
-				}
-			}
-			$download .= '</ul>';
-		}
-	} else {
-		$download = '';
-	}
+	$name         = $args[0];
+	$label        = wp_unslash( $args[1] );
+	$description  = wp_unslash( $args[2] );
+	$single       = ! isset( $args[4] ) || 'true' !== $args[4];
+	$meta         = get_post_meta( $post->ID, $name, $single );
 	$max_upload   = (int) ( ini_get( 'upload_max_filesize' ) );
 	$max_post     = (int) ( ini_get( 'post_max_size' ) );
 	$memory_limit = (int) ( ini_get( 'memory_limit' ) );
 	$upload_mb    = min( $max_upload, $max_post, $memory_limit );
-	// Translators: Upload limit in MB.
-	$label_format = '<div class="mcm_text_field mcm_field"><input type="hidden" name="%1$s" id="%1$s" value="%3$s" /><label for="%1$s"><strong>%2$s</strong></label><br />' . '<input type="file" name="%1$s" id="%1$s" /><br />' . sprintf( esc_html__( 'Upload limit: %s MB', 'my-content-management' ), $upload_mb );
-	if ( '' !== $description ) {
-		$label_format .= '<br /><em>' . $description . '</em>';
-	}
-	if ( '' !== $download ) {
-		$label_format .= $download;
-	}
-	$label_format .= '</div>';
-
-	return vsprintf( $label_format, $args );
+	?>
+	<div class="mcm_text_field mcm_field">
+		<input type="hidden" name="<?php echo esc_attr( $name ); ?>" id="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $single ? $meta : '' ); ?>" />
+		<label for="<?php echo esc_attr( $name ); ?>"><strong><?php echo esc_html( $label ); ?></strong></label><br />
+		<input type="file" name="<?php echo esc_attr( $name ); ?>" id="<?php echo esc_attr( $name ); ?>" /><br />
+		<?php
+		// Translators: Upload limit in MB.
+		printf( esc_html__( 'Upload limit: %s MB', 'my-content-management' ), esc_html( $upload_mb ) );
+		if ( '' !== $description ) {
+			?>
+			<br /><em><?php echo wp_kses_post( $description ); ?></em>
+			<?php
+		}
+		if ( ! empty( $meta ) && ( ! $single || '0' !== (string) $meta ) ) {
+			if ( $single ) {
+				?>
+				<div><a href="<?php echo esc_url( $meta ); ?>"><?php echo esc_html( 'View ' . $label ); ?></a></div>
+				<?php
+			} else {
+				?>
+				<ul>
+					<?php
+					$i = 0;
+					foreach ( $meta as $file ) {
+						if ( '' !== $file ) {
+							$short = str_replace( site_url(), '', $file );
+							?>
+							<li><input type="checkbox" id="del-<?php echo esc_attr( $name . $i ); ?>" name="mcm_delete[<?php echo esc_attr( $name ); ?>][]" value="<?php echo esc_attr( $file ); ?>" /> <label for="del-<?php echo esc_attr( $name . $i ); ?>"><?php esc_html_e( 'Delete', 'my-content-management' ); ?></label> <a href="<?php echo esc_url( $file ); ?>"><?php echo esc_html( $short ); ?></a></li>
+							<?php
+							++$i;
+						}
+					}
+					?>
+				</ul>
+				<?php
+			}
+		}
+		?>
+	</div>
+	<?php
 }
 
 /**
  * Output a chooser field.
  *
  * @param array $args Field arguments.
- *
- * @return string
  */
 function mcm_chooser_field( $args ) {
 	global $post;
-	$args[1]     = wp_unslash( $args[1] );
+	$name        = $args[0];
+	$label       = wp_unslash( $args[1] );
 	$description = wp_unslash( $args[2] );
-	// adjust data.
-	$single   = true;
-	$download = '';
-	$value    = '';
-	if ( isset( $args[4] ) && 'true' === $args[4] ) {
-		$single = false;
-	}
-	$args[2] = get_post_meta( $post->ID, $args[0], $single );
-	$attr    = array(
+	$single      = ! isset( $args[4] ) || 'true' !== $args[4];
+	$meta        = get_post_meta( $post->ID, $name, $single );
+	$attr        = array(
 		'height' => 80,
 		'width'  => 80,
 	);
-	if ( ! empty( $args[2] ) && '0' !== (string) $args[2] ) {
-		if ( $single ) {
-			$value     = '%3$s';
-			$url       = wp_get_attachment_url( $args[2] );
-			$img       = wp_get_attachment_image( $args[2], array( 80, 80 ), true, $attr );
-			$download .= '<div class="mcm-chooser-image"><a href="' . $url . '">' . $img . '</a><span class="mcm-delete"><input type="checkbox" id="del-' . $args[0] . '" name="mcm_delete[' . $args[0] . '][]" value="' . absint( $args[2] ) . '" /> <label for="del-' . $args[0] . '">' . __( 'Delete', 'my-content-management' ) . '</label></span></div>';
-			$copy      = __( 'Change Media', 'my-content-management' );
-		} else {
-			$value = '';
-			$i     = 0;
-			foreach ( $args[2] as $attachment ) {
-				if ( $attachment ) {
-					if ( is_numeric( $attachment ) ) {
-						$url       = wp_get_attachment_url( $attachment );
-						$img       = wp_get_attachment_image( $attachment, array( 80, 80 ), true, $attr );
-						$download .= '<div class="mcm-chooser-image"><a href="' . $url . '">' . $img . '</a><span class="mcm-delete"><input type="checkbox" id="del-' . $args[0] . $i . '" name="mcm_delete[' . $args[0] . '][]" value="' . absint( $attachment ) . '" /> <label for="del-' . $args[0] . $i . '">' . __( 'Delete', 'my-content-management' ) . '</label></span></div>';
-					}
-				}
-				++$i;
-			}
-			$copy = __( 'Add Media', 'my-content-management' );
-		}
+	$has_media   = ! empty( $meta ) && ( ! $single || '0' !== (string) $meta );
+	if ( $has_media ) {
+		$copy = $single ? __( 'Change Media', 'my-content-management' ) : __( 'Add Media', 'my-content-management' );
 	} else {
 		$copy = __( 'Choose Media', 'my-content-management' );
 	}
-	$label_format  = '<div class="mcm_chooser_field mcm_field field-holder"><label for="%1$s"><strong>%2$s</strong></label> ' . '<input type="hidden" name="%1$s" value="' . esc_attr( $value ) . '" class="textfield" id="%1$s" /> <a href="#" class="button textfield-field">' . esc_html( $copy ) . '</a><br />';
-	$label_format .= '<br /><div class="selected">' . wp_kses_post( $description ) . '</div>';
-	if ( '' !== $download ) {
-		$label_format .= $download;
-	}
-	$label_format .= '</div>';
-
-	return vsprintf( $label_format, $args );
+	?>
+	<div class="mcm_chooser_field mcm_field field-holder">
+		<label for="<?php echo esc_attr( $name ); ?>"><strong><?php echo esc_html( $label ); ?></strong></label>
+		<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $single && $has_media ? $meta : '' ); ?>" class="textfield" id="<?php echo esc_attr( $name ); ?>" />
+		<a href="#" class="button textfield-field"><?php echo esc_html( $copy ); ?></a><br />
+		<br /><div class="selected"><?php echo wp_kses_post( $description ); ?></div>
+		<?php
+		if ( $has_media ) {
+			$attachments = $single ? array( $meta ) : $meta;
+			foreach ( $attachments as $i => $attachment ) {
+				if ( $single || ( $attachment && is_numeric( $attachment ) ) ) {
+					$url       = wp_get_attachment_url( $attachment );
+					$img       = wp_get_attachment_image( $attachment, array( 80, 80 ), true, $attr );
+					$delete_id = 'del-' . $name . ( $single ? '' : $i );
+					?>
+					<div class="mcm-chooser-image"><a href="<?php echo esc_url( $url ); ?>"><?php echo wp_kses_post( $img ); ?></a><span class="mcm-delete"><input type="checkbox" id="<?php echo esc_attr( $delete_id ); ?>" name="mcm_delete[<?php echo esc_attr( $name ); ?>][]" value="<?php echo esc_attr( absint( $attachment ) ); ?>" /> <label for="<?php echo esc_attr( $delete_id ); ?>"><?php esc_html_e( 'Delete', 'my-content-management' ); ?></label></span></div>
+					<?php
+				}
+			}
+		}
+		?>
+	</div>
+	<?php
 }
 
 /**
@@ -457,8 +459,6 @@ function mcm_chooser_field( $args ) {
  *
  * @param array  $args Field arguments.
  * @param string $type Input type.
- *
- * @return string
  */
 function mcm_text_field( $args, $type = 'text' ) {
 	$args[1]     = wp_unslash( $args[1] );
@@ -470,9 +470,8 @@ function mcm_text_field( $args, $type = 'text' ) {
 		$type = ( in_array( $type, $types, true ) ) ? $type : 'text';
 	}
 	global $post;
-	$name        = $args[0];
-	$label       = $args[1];
-	$description = $args[2];
+	$name  = $args[0];
+	$label = $args[1];
 	// adjust data.
 	$single = true;
 	if ( isset( $args[4] ) && 'true' === $args[4] ) {
@@ -483,40 +482,45 @@ function mcm_text_field( $args, $type = 'text' ) {
 	if ( 'date' === $type && $single ) {
 		$value = ( is_numeric( $value ) ) ? gmdate( 'Y-m-d', $value ) : gmdate( 'Y-m-d', strtotime( $value ) );
 	}
-	$value   = esc_attr( $value );
-	$value   = ( is_array( $value ) ) ? esc_attr( implode( ', ', $value ) ) : esc_attr( $value );
-	$output  = "<div class='mcm_text_field mcm_field'>";
-	$output .= '<p><label for="' . esc_attr( $name ) . '"><strong>' . esc_html( $label ) . '</strong></label><br /><input class="widefat" type="' . esc_attr( $type ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" id="' . esc_attr( $name ) . '" /></p>';
-	if ( is_array( $meta ) ) {
-		$i       = 1;
-		$output .= '<ul>';
-		foreach ( $meta as $field ) {
-			if ( '' !== $field ) {
-				$field = htmlentities( $field );
-				if ( 'date' === $type ) {
-					$field = ( is_numeric( $field ) ) ? gmdate( 'Y-m-d', $field ) : gmdate( 'Y-m-d', strtotime( $field ) );
+	$value = is_array( $value ) ? implode( ', ', $value ) : $value;
+	?>
+	<div class="mcm_text_field mcm_field">
+		<p><label for="<?php echo esc_attr( $name ); ?>"><strong><?php echo esc_html( $label ); ?></strong></label><br /><input class="widefat" type="<?php echo esc_attr( $type ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>" id="<?php echo esc_attr( $name ); ?>" /></p>
+		<?php
+		if ( is_array( $meta ) ) {
+			$i = 1;
+			?>
+			<ul>
+				<?php
+				foreach ( $meta as $field ) {
+					if ( '' !== $field ) {
+						if ( 'date' === $type ) {
+							$field = ( is_numeric( $field ) ) ? gmdate( 'Y-m-d', $field ) : gmdate( 'Y-m-d', strtotime( $field ) );
+						}
+						?>
+						<li><span class="mcm-delete"><input type="checkbox" id="del-<?php echo esc_attr( $name . $i ); ?>" name="mcm_delete[<?php echo esc_attr( $name ); ?>][]" value="<?php echo esc_attr( $field ); ?>" /> <label for="del-<?php echo esc_attr( $name . $i ); ?>"><span><?php esc_html_e( 'Delete', 'my-content-management' ); ?></span> - <?php echo esc_html( $field ); ?></label></span></li>
+						<?php
+						++$i;
+					}
 				}
-				$field   = esc_attr( $field );
-				$output .= '<li><span class="mcm-delete"><input type="checkbox" id="del-' . esc_attr( $name ) . $i . '" name="mcm_delete[' . esc_attr( $name ) . '][]" value="' . esc_attr( $field ) . '" /> <label for="del-' . esc_attr( $name ) . $i . '"><span>' . __( 'Delete', 'my-content-management' ) . '</span> - ' . esc_html( $field ) . '</label></span></li>';
-				++$i;
-			}
+				?>
+			</ul>
+			<?php
 		}
-		$output .= '</ul>';
-	}
-	if ( '' !== $description ) {
-		$output .= '<em>' . esc_html( $description ) . '</em>';
-	}
-	$output .= '</div>';
-
-	return $output;
+		if ( '' !== $description ) {
+			?>
+			<em><?php echo esc_html( $description ); ?></em>
+			<?php
+		}
+		?>
+	</div>
+	<?php
 }
 
 /**
  * Output a select field.
  *
  * @param array $args Field arguments.
- *
- * @return string
  */
 function mcm_select( $args ) {
 	global $post;
@@ -526,43 +530,34 @@ function mcm_select( $args ) {
 	if ( isset( $args[4] ) && 'true' === $args[4] ) {
 		$single = false;
 	}
-	$args[2]      = get_post_meta( $post->ID, $args[0], $single );
-	$label_format = '<p class="mcm_select mcm_field"><label for="%1$s"><strong>%2$s</strong></label><br />' . '<select name="%1$s" id="%1$s">' . mcm_create_options( $choices, $args[2] ) . '</select></p>';
-
-	return vsprintf( $label_format, $args );
+	$value = get_post_meta( $post->ID, $args[0], $single );
+	?>
+	<p class="mcm_select mcm_field"><label for="<?php echo esc_attr( $args[0] ); ?>"><strong><?php echo esc_html( $args[1] ); ?></strong></label><br /><select name="<?php echo esc_attr( $args[0] ); ?>" id="<?php echo esc_attr( $args[0] ); ?>"><?php mcm_create_options( $choices, $value ); ?></select></p>
+	<?php
 }
 
 /**
  * Single checkbox. Value is always 'true' when checked.
  *
  * @param array $args Values associated with this control.
- *
- * @return string
  */
 function mcm_checkbox( $args ) {
 	global $post;
 	$args[1] = wp_unslash( $args[1] );
-	$choices = $args[2];
 	$single  = true;
-	$checked = '';
 	if ( isset( $args[4] ) && 'true' === $args[4] ) {
 		$single = false;
 	}
-	$args[2] = get_post_meta( $post->ID, $args[0], $single );
-	if ( 'true' === $args[2] ) {
-		$checked = "checked='checked'";
-	}
-	$label_format = '<p class="mcm_checkbox mcm_field"><input type="checkbox" name="%1$s" id="%1$s" value="true" ' . $checked . '/> <label for="%1$s"><strong>%2$s</strong></label></p>';
-
-	return vsprintf( $label_format, $args );
+	$value = get_post_meta( $post->ID, $args[0], $single );
+	?>
+	<p class="mcm_checkbox mcm_field"><input type="checkbox" name="<?php echo esc_attr( $args[0] ); ?>" id="<?php echo esc_attr( $args[0] ); ?>" value="true" <?php checked( 'true' === $value ); ?> /> <label for="<?php echo esc_attr( $args[0] ); ?>"><strong><?php echo esc_html( $args[1] ); ?></strong></label></p>
+	<?php
 }
 
 /**
  * Set of checkboxes.
  *
  * @param array $args Values associated with this control.
- *
- * @return string
  */
 function mcm_checkboxes( $args ) {
 	global $post;
@@ -572,18 +567,16 @@ function mcm_checkboxes( $args ) {
 	if ( isset( $args[4] ) && 'true' === $args[4] ) {
 		$single = false;
 	}
-	$args[2]      = get_post_meta( $post->ID, $args[0], $single );
-	$label_format = '<fieldset><legend><strong>%2$s</strong></legend><ul>' . mcm_create_options( $choices, $args[2], $args[0] ) . '</ul></fieldset>';
-
-	return vsprintf( $label_format, $args );
+	$value = get_post_meta( $post->ID, $args[0], $single );
+	?>
+	<fieldset><legend><strong><?php echo esc_html( $args[1] ); ?></strong></legend><ul><?php mcm_create_options( $choices, $value, $args[0] ); ?></ul></fieldset>
+	<?php
 }
 
 /**
  * Output a post relationships field.
  *
  * @param array $args Field arguments.
- *
- * @return string
  */
 function mcm_post_relation( $args ) {
 	global $post;
@@ -598,17 +591,15 @@ function mcm_post_relation( $args ) {
 	if ( is_numeric( $args[2] ) ) {
 		$title = '(' . get_the_title( $args[2] ) . ')';
 	}
-	$label_format = '<p class="mcm_post-relation mcm_field"><label for="%1$s"><strong>%2$s</strong> <span id="mcm_selected_post_relation" aria-live="assertive">' . $title . '</span></label><br />' . '<input type="text" class="mcm-autocomplete-posts" value="%3$s" name="%1$s" id="%1$s" data-value="' . $post_type . '" aria-describedby="mcm_selected_post_relation" /></p>';
-
-	return vsprintf( $label_format, $args );
+	?>
+	<p class="mcm_post-relation mcm_field"><label for="<?php echo esc_attr( $args[0] ); ?>"><strong><?php echo esc_html( $args[1] ); ?></strong> <span id="mcm_selected_post_relation" aria-live="assertive"><?php echo esc_html( $title ); ?></span></label><br /><input type="text" class="mcm-autocomplete-posts" value="<?php echo esc_attr( $single ? $args[2] : '' ); ?>" name="<?php echo esc_attr( $args[0] ); ?>" id="<?php echo esc_attr( $args[0] ); ?>" data-value="<?php echo esc_attr( $post_type ); ?>" aria-describedby="mcm_selected_post_relation" /></p>
+	<?php
 }
 
 /**
  * Output user relationship field.
  *
  * @param array $args Field arguments.
- *
- * @return string
  */
 function mcm_user_relation( $args ) {
 	global $post;
@@ -624,9 +615,9 @@ function mcm_user_relation( $args ) {
 		$user       = get_userdata( $args[2] );
 		$user_login = '(' . $user->user_login . ')';
 	}
-	$label_format = '<p class="mcm_user-relation mcm_field"><label for="%1$s"><strong>%2$s</strong> <span id="mcm_selected_user_login" aria-live="assertive">' . esc_html( $user_login ) . '</span></label><br />' . '<input type="text" class="mcm-autocomplete-users" value="%3$s" name="%1$s" id="%1$s" data-value="' . esc_attr( $user_role ) . '" aria-describedby="mcm_selected_user_login" /></p>';
-
-	return vsprintf( $label_format, $args );
+	?>
+	<p class="mcm_user-relation mcm_field"><label for="<?php echo esc_attr( $args[0] ); ?>"><strong><?php echo esc_html( $args[1] ); ?></strong> <span id="mcm_selected_user_login" aria-live="assertive"><?php echo esc_html( $user_login ); ?></span></label><br /><input type="text" class="mcm-autocomplete-users" value="<?php echo esc_attr( $single ? $args[2] : '' ); ?>" name="<?php echo esc_attr( $args[0] ); ?>" id="<?php echo esc_attr( $args[0] ); ?>" data-value="<?php echo esc_attr( $user_role ); ?>" aria-describedby="mcm_selected_user_login" /></p>
+	<?php
 }
 
 /**
@@ -692,41 +683,37 @@ function mcm_choose_users( $type, $chosen = false ) {
  * Output a set of options.
  *
  * @param array  $choices Available options.
- * @param string $selected Selected option.
+ * @param mixed  $selected Selected option or options.
  * @param string $type Type of group.
- *
- * @return string
  */
 function mcm_create_options( $choices, $selected, $type = 'select' ) {
-	$return = '';
 	if ( is_array( $choices ) ) {
 		foreach ( $choices as $value ) {
 			$v       = sanitize_title( $value );
 			$display = wp_unslash( $value );
 			if ( 'select' === $type ) {
-				$chosen  = ( $v === $selected ) ? ' selected="selected"' : '';
-				$return .= "<option value='" . esc_attr( $v ) . "'$chosen>" . esc_html( wp_unslash( $display ) ) . '</option>';
+				?>
+				<option value="<?php echo esc_attr( $v ); ?>" <?php selected( $v === $selected ); ?>><?php echo esc_html( wp_unslash( $display ) ); ?></option>
+				<?php
 			} else {
 				if ( is_array( $selected ) ) {
-					$chosen = ( in_array( $v, $selected, true ) ) ? ' checked="checked"' : '';
+					$chosen = in_array( $v, $selected, true );
 				} else {
-					$chosen = ( $v === $selected ) ? ' checked="checked"' : '';
+					$chosen = $v === $selected;
 				}
-				$id      = sanitize_title( $v . '_' . $type );
-				$return .= "<li><input type='checkbox' name='" . esc_attr( $type ) . '[]" value="' . esc_attr( $v ) . '" id="' . esc_attr( $id ) . "' $chosen /> <label for='" . esc_attr( $id ) . "'>" . esc_html( wp_unslash( $display ) ) . '</label></li>';
+				$id = sanitize_title( $v . '_' . $type );
+				?>
+				<li><input type="checkbox" name="<?php echo esc_attr( $type ); ?>[]" value="<?php echo esc_attr( $v ); ?>" id="<?php echo esc_attr( $id ); ?>" <?php checked( $chosen ); ?> /> <label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( wp_unslash( $display ) ); ?></label></li>
+				<?php
 			}
 		}
 	}
-
-	return $return;
 }
 
 /**
  * Output a text area.
  *
  * @param array $args Field arguments.
- *
- * @return string
  */
 function mcm_text_area( $args ) {
 	global $post;
@@ -739,27 +726,37 @@ function mcm_text_area( $args ) {
 	if ( isset( $args[4] ) && 'true' === $args[4] ) {
 		$single = false;
 	}
-	$meta    = get_post_meta( $post->ID, $name, $single );
-	$value   = ( $single ) ? $meta : '';
-	$output  = "<div class='mcm_textarea mcm_field'>";
-	$output .= '<p><label for="' . esc_attr( $name ) . '"><strong>' . esc_html( wp_unslash( $label ) ) . '</strong></label><br /><textarea name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '" class="widefat">' . esc_textarea( wp_unslash( $value ) ) . '</textarea></p>';
-	if ( is_array( $meta ) ) {
-		$i       = 1;
-		$output .= '<ul>';
-		foreach ( $meta as $field ) {
-			if ( '' !== $field ) {
-				$output .= '<li><span class="mcm-delete"><input type="checkbox" id="del-' . esc_attr( $name ) . $i . '" name="mcm_delete[' . esc_attr( $name ) . '][]" value="' . esc_attr( $field ) . '" /> <label for="del-' . esc_attr( $name ) . $i . '">' . __( 'Delete', 'my-content-management' ) . '</span>' . esc_html( $field ) . '</label></li>';
-				++$i;
-			}
+	$meta  = get_post_meta( $post->ID, $name, $single );
+	$value = ( $single ) ? $meta : '';
+	?>
+	<div class="mcm_textarea mcm_field">
+		<p><label for="<?php echo esc_attr( $name ); ?>"><strong><?php echo esc_html( wp_unslash( $label ) ); ?></strong></label><br /><textarea name="<?php echo esc_attr( $name ); ?>" id="<?php echo esc_attr( $name ); ?>" class="widefat"><?php echo esc_textarea( wp_unslash( $value ) ); ?></textarea></p>
+		<?php
+		if ( is_array( $meta ) ) {
+			$i = 1;
+			?>
+			<ul>
+				<?php
+				foreach ( $meta as $field ) {
+					if ( '' !== $field ) {
+						?>
+						<li><span class="mcm-delete"><input type="checkbox" id="del-<?php echo esc_attr( $name . $i ); ?>" name="mcm_delete[<?php echo esc_attr( $name ); ?>][]" value="<?php echo esc_attr( $field ); ?>" /> <label for="del-<?php echo esc_attr( $name . $i ); ?>"><?php esc_html_e( 'Delete', 'my-content-management' ); ?><?php echo esc_html( $field ); ?></label></span></li>
+						<?php
+						++$i;
+					}
+				}
+				?>
+			</ul>
+			<?php
 		}
-		$output .= '</ul>';
-	}
-	if ( '' !== $description ) {
-		$output .= '<em>' . esc_html( $description ) . '</em>';
-	}
-	$output .= '</div>';
-
-	return $output;
+		if ( '' !== $description ) {
+			?>
+			<em><?php echo esc_html( $description ); ?></em>
+			<?php
+		}
+		?>
+	</div>
+	<?php
 }
 
 /**
@@ -788,9 +785,11 @@ function mcm_rich_text_area( $args ) {
 		),
 		$args
 	);
-	echo "<div class='mcm_rich_text_area mcm_field'><label for='" . esc_attr( $id ) . "'><strong>" . esc_html( $args[1] ) . '</strong></label><br /><em>' . esc_html( wp_unslash( $description ) ) . '</em>';
-	wp_editor( $meta, $id, $editor_args );
-	echo '</div>';
+	?>
+	<div class="mcm_rich_text_area mcm_field"><label for="<?php echo esc_attr( $id ); ?>"><strong><?php echo esc_html( $args[1] ); ?></strong></label><br /><em><?php echo esc_html( wp_unslash( $description ) ); ?></em>
+		<?php wp_editor( $meta, $id, $editor_args ); ?>
+	</div>
+	<?php
 }
 
 /**
@@ -812,12 +811,10 @@ function mcm_save_postdata( $post_id, $post ) {
 	$fields  = $options['fields'];
 	// verify this came from our screen and with proper authorization.
 	// because save_post can be triggered at other times.
-	if ( isset( $_POST['mcm_nonce_name'] ) ) {
-		if ( ! wp_verify_nonce( $_POST['mcm_nonce_name'], plugin_basename( __FILE__ ) ) ) {
-			return $post->ID;
-		}
+	if ( isset( $_POST['mcm_nonce_name'] ) && wp_verify_nonce( $_POST['mcm_nonce_name'], plugin_basename( __FILE__ ) ) ) {
+		$post_data = map_deep( wp_unslash( $_POST ), 'sanitize_text_field' );
 		// Is the user allowed to edit the post or page?
-		if ( 'page' === $_POST['post_type'] ) {
+		if ( 'page' === $post_data['post_type'] ) {
 			if ( ! current_user_can( 'edit_pages', $post->ID ) ) {
 				return $post->ID;
 			}
@@ -825,9 +822,9 @@ function mcm_save_postdata( $post_id, $post ) {
 				return $post->ID;
 		}
 		$these_fields = array();
-		if ( isset( $_POST['mcm_fields'] ) ) {
-			$these_fields = map_deep( $_POST['mcm_fields'], 'sanitize_text_field' );
-			do_action( 'mcm_processing_fields_action', $_POST, $fields, $post->ID );
+		if ( isset( $post_data['mcm_fields'] ) ) {
+			$these_fields = map_deep( $post_data['mcm_fields'], 'sanitize_text_field' );
+			do_action( 'mcm_processing_fields_action', $post_data, $fields, $post->ID );
 		} else {
 			return;
 		}
@@ -840,9 +837,9 @@ function mcm_save_postdata( $post_id, $post ) {
 				$custom_field_repeatable = ( isset( $value[4] ) ) ? $value[4] : 'false';
 				$repeatable              = ( isset( $custom_field_repeatable ) && 'true' === $custom_field_repeatable ) ? true : false;
 
-				if ( in_array( $custom_field_name, $these_fields, true ) && in_array( $set, $_POST['mcm_fieldsets'], true ) ) {
-					if ( isset( $_POST[ $custom_field_name ] ) && ! $repeatable ) {
-						$this_value = mcm_sanitize( $custom_field_name, $custom_field_type );
+				if ( in_array( $custom_field_name, $these_fields, true ) && in_array( $set, $post_data['mcm_fieldsets'], true ) ) {
+					if ( isset( $post_data[ $custom_field_name ] ) && ! $repeatable ) {
+						$this_value = mcm_sanitize( $custom_field_name, $custom_field_type, $_POST );
 						if ( $parent_id ) {
 							$parent    = get_post( $parent_id );
 							$test_meta = get_post_meta( $parent->ID, $custom_field_name, true );
@@ -853,11 +850,11 @@ function mcm_save_postdata( $post_id, $post ) {
 							update_post_meta( $post->ID, $custom_field_name, $this_value );
 						}
 					}
-					if ( isset( $_POST[ $custom_field_name ] ) && $repeatable ) {
+					if ( isset( $post_data[ $custom_field_name ] ) && $repeatable ) {
 						if ( $parent_id ) {
 							add_metadata( 'post', $post_id, $custom_field_name, $this_value );
-						} elseif ( '' !== $_POST[ $custom_field_name ] ) {
-								$this_value = apply_filters( 'mcm_filter_saved_data', sanitize_textarea_field( $_POST[ $custom_field_name ] ), $custom_field_name, $custom_field_type );
+						} elseif ( '' !== $post_data[ $custom_field_name ] ) {
+								$this_value = apply_filters( 'mcm_filter_saved_data', sanitize_textarea_field( $post_data[ $custom_field_name ] ), $custom_field_name, $custom_field_type );
 								add_post_meta( $post->ID, $custom_field_name, $this_value );
 						}
 					}
@@ -905,9 +902,8 @@ function mcm_save_postdata( $post_id, $post ) {
 						}
 					}
 					if ( empty( $_FILES[ $custom_field_name ]['name'] ) && ! isset( $_POST[ $custom_field_name ] ) ) {
-						if ( mcm_is_repeatable( $value ) && mcm_has_value( $post->ID, $custom_field_name ) ) {
-							// do something here.
-						} else {
+						// only update the meta if it's not a repeatable field with existing values.
+						if ( ! ( mcm_is_repeatable( $value ) && mcm_has_value( $post->ID, $custom_field_name ) ) ) {
 							update_post_meta( $post->ID, $custom_field_name, '' );
 						}
 					}
@@ -933,16 +929,12 @@ add_action( 'save_post', 'mcm_save_postdata', 1, 2 );
  *
  * @param string $name Custom field name in POST data.
  * @param string $type Custom field type.
- * @param array  $post (Optional) Array containing value to be sanitized as $post[ $name ].
+ * @param array  $post Original POST data, unsanitized.
  *
  * @return string
  */
 function mcm_sanitize( $name, $type, $post = array() ) {
-	if ( empty( $post ) ) {
-		$value = $_POST[ $name ]; // values are sanitized below based on data types.
-	} else {
-		$value = $post[ $name ]; // values are sanitized below based on data types.
-	}
+	$value = $post[ $name ]; // values are sanitized below based on data types.
 	switch ( $type ) {
 		case 'text':
 		case 'select':
@@ -977,6 +969,16 @@ function mcm_sanitize( $name, $type, $post = array() ) {
 		default:
 			$value = sanitize_text_field( $value );
 	}
+	/**
+	 * Filter the sanitized value before saving.
+	 *
+	 * @hook mcm_filter_saved_data
+	 *
+	 * @param string $value Sanitized value.
+	 * @param string $name Custom field name.
+	 * @param string $type Custom field type.
+	 * @param array  $post Original POST data.
+	 */
 	$return = apply_filters( 'mcm_filter_saved_data', $value, $name, $type, $post );
 
 	return $return;
@@ -1128,18 +1130,6 @@ function mcm_has_value( $post_ID, $key ) {
 }
 
 /**
- * Get a nonce.
- */
-function mcm_echo_nonce() {
-	// Use nonce for verification.
-	printf(
-		'<input type="hidden" name="%1$s" id="%1$s" value="%2$s" />',
-		'mcm_nonce_name',
-		wp_create_nonce( plugin_basename( __FILE__ ) )
-	);
-}
-
-/**
  * Echo hidden fields.
  *
  * @param array $fields Fields.
@@ -1162,11 +1152,11 @@ function mcm_echo_hidden( $fields, $id ) {
 /**
  * Define global variables.
  *
- * @param string $var A single variable in the key to fetch.
+ * @param string $global_key A single variable in the key to fetch.
  *
  * @return Array
  */
-function mcm_globals( $var ) {
+function mcm_globals( $global_key ) {
 	$vars = array();
 	// Default settings for post types.
 	$mcm_args = array(
@@ -1175,7 +1165,6 @@ function mcm_globals( $var ) {
 		'exclude_from_search' => false,
 		'show_ui'             => true,
 		'show_in_menu'        => true,
-		'show_ui'             => true,
 		'menu_icon'           => null,
 		'hierarchical'        => true,
 		'show_in_rest'        => false,
@@ -1304,8 +1293,8 @@ function mcm_globals( $var ) {
 		esc_html__( 'Resource Info', 'my-content-management' )        => array( 'mcm_resources', 'side' ),
 	);
 
-	if ( $var && isset( $vars[ $var ] ) ) {
-		return $vars[ $var ];
+	if ( $global_key && isset( $vars[ $global_key ] ) ) {
+		return $vars[ $global_key ];
 	}
 
 	return $vars;
