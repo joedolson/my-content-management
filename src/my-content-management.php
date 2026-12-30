@@ -461,17 +461,15 @@ function mcm_search_custom( $atts ) {
  */
 function mcm_munger( $atts ) {
 	// TODO: remove extract.
-	extract( // phpcs:ignore WordPress.PHP.DontExtract.extract_extract
-		shortcode_atts(
-			array(
-				'address' => '',
-			),
-			$atts,
-			'email'
-		)
+	$atts = shortcode_atts(
+		array(
+			'address' => '',
+		),
+		$atts,
+		'email'
 	);
 
-	return mcm_munge( $address );
+	return $atts['address'];
 }
 
 /**

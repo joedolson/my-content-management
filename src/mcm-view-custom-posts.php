@@ -45,12 +45,20 @@ function mcm_process_custom_fields( $p, $custom_fields ) {
 		$cfield   = array();
 		$is_email = ( false !== stripos( $key, 'email' ) ) ? true : false;
 		if ( count( $value ) <= 1 ) {
+			/**
+			 * Apply output filters to single-value custom fields.
+			 *
+			 * @hook mcm_filter_output_data
+			 *
+			 * @param array  $value Field value.
+			 * @param string $key Post meta field.
+			 */
 			$value     = apply_filters( 'mcm_filter_output_data', $value, $key );
-			$p[ $key ] = ( $is_email ) ? apply_filters( 'mcm_munge', $value[0] ) : $value[0];
+			$p[ $key ] = $value[0];
 		} else {
 			foreach ( $value as $val ) {
 				if ( '' !== $val ) {
-					$cfield[] = ( $is_email ) ? apply_filters( 'mcm_munge', $val ) : $val;
+					$cfield[] = $val;
 				}
 			}
 			$p[ $key ] = implode( apply_filters( 'mcm_repeatable_separator', ', ', $key ), $cfield );
@@ -109,8 +117,7 @@ function mcm_get_show_posts( $atts ) {
 		return $the_cache;
 	} else {
 		$keys = array_keys( $types );
-		$mcm  = true;
-		// check if this post type is coming from MCM.
+\		// check if this post type is coming from MCM.
 		$post_types = explode( ',', $type );
 		$types      = array();
 		foreach ( $post_types as $t ) {
@@ -139,7 +146,6 @@ function mcm_get_show_posts( $atts ) {
 		$primary = $types[0];
 		if ( ! in_array( $primary, $keys, true ) && ! in_array( 'mcm_' . $primary, $keys, true ) ) {
 			$wrapper = ( '' !== $template ) ? $template : false;
-			$mcm     = false;
 		} else {
 			$wrapper = ( '' !== $template ) ? $template : $primary;
 		}
@@ -156,7 +162,7 @@ function mcm_get_show_posts( $atts ) {
 
 		if ( ! $id ) {
 			// set up arguments for loop.
-			wp_reset_query();
+			wp_reset_postdata();
 			$args = array(
 				'post_type'      => $types,
 				'posts_per_page' => $count,
@@ -275,7 +281,7 @@ function mcm_get_show_posts( $atts ) {
 						$size,
 						array(
 							'class' => '',
-							'alt'   => trim( strip_tags( get_the_title() ) ),
+							'alt'   => trim( wp_strip_all_tags( get_the_title() ) ),
 							'title' => '',
 						)
 					);
@@ -285,7 +291,7 @@ function mcm_get_show_posts( $atts ) {
 					'full',
 					array(
 						'class' => 'mcm_large',
-						'alt'   => trim( strip_tags( get_the_title( $id ) ) ),
+						'alt'   => trim( wp_strip_all_tags( get_the_title( $id ) ) ),
 						'title' => '',
 					)
 				);
@@ -348,7 +354,7 @@ function mcm_get_show_posts( $atts ) {
 						$size,
 						array(
 							'class' => $class,
-							'alt'   => trim( strip_tags( get_the_title() ) ),
+							'alt'   => trim( wp_strip_all_tags( get_the_title() ) ),
 							'title' => '',
 						)
 					);
@@ -358,7 +364,7 @@ function mcm_get_show_posts( $atts ) {
 					'full',
 					array(
 						'class' => 'mcm-full',
-						'alt'   => trim( strip_tags( get_the_title() ) ),
+						'alt'   => trim( wp_strip_all_tags( get_the_title() ) ),
 						'title' => '',
 					)
 				);
@@ -431,11 +437,11 @@ function mcm_get_show_posts( $atts ) {
  * @param string $field Field name.
  * @param int    $id Post ID.
  * @param string $fallback Default value to return.
- * @param string $return Return type.
+ * @param string $return_type Return type.
  *
  * @return string
  */
-function mcm_get_custom_field( $field, $id = '', $fallback = false, $return = 'string' ) {
+function mcm_get_custom_field( $field, $id = '', $fallback = false, $return_type = 'string' ) {
 	global $post;
 	$id           = ( '' !== $id ) ? $id : $post->ID;
 	$custom_field = '';
@@ -444,7 +450,7 @@ function mcm_get_custom_field( $field, $id = '', $fallback = false, $return = 's
 	$meta         = get_post_meta( $id, $field, $single );
 	if ( $single ) {
 		$custom_field = ( $meta ) ? $meta : $fallback;
-	} elseif ( 'string' === $return ) {
+	} elseif ( 'string' === $return_type ) {
 		foreach ( $meta as $field ) {
 			$custom_field .= ( $field ) ? $field : $fallback;
 		}
@@ -468,9 +474,9 @@ function mcm_get_custom_field( $field, $id = '', $fallback = false, $return = 's
  * @param string $fallback Default value to return.
  */
 function mcm_custom_field( $field, $before = '', $after = '', $id = '', $fallback = false ) {
-	$single = ( mcm_is_repeatable( $field ) ) ? false : true;
-	$return = ( $single ) ? 'string' : 'array';
-	$value  = mcm_get_custom_field( $field, $id, $fallback, $return );
+	$single      = ( mcm_is_repeatable( $field ) ) ? false : true;
+	$return_type = ( $single ) ? 'string' : 'array';
+	$value       = mcm_get_custom_field( $field, $id, $fallback, $return_type );
 	if ( $value ) {
 		if ( is_array( $value ) ) {
 			foreach ( $value as $v ) {
@@ -514,7 +520,6 @@ function mcm_run_template( $post, $display, $column, $type ) {
 		case 'custom':
 			$template = $type;
 			return mcm_draw_template( $post, $template );
-			break;
 		case 'full':
 			$wrapper = ( isset( $templates[ $type ]['wrapper']['item']['full'] ) ) ? $templates[ $type ]['wrapper']['item']['full'] : 'div';
 			if ( '' !== $wrapper ) {
@@ -591,17 +596,17 @@ function mcm_default_fields() {
 /**
  * Process simple templates.
  *
- * @param array  $array Data to structure.
+ * @param array  $data Data to structure.
  * @param string $template Template to assign.
  *
  * @return string
  */
-function mcm_simple_template( $array = array(), $template = false ) {
+function mcm_simple_template( $data = array(), $template = false ) {
 	$defaults = mcm_default_fields();
 	if ( ! $template ) {
 		return;
 	}
-	foreach ( $array as $key => $value ) {
+	foreach ( $data as $key => $value ) {
 		if ( ! in_array( $key, $defaults, true ) ) {
 			$is_chooser = mcm_is_chooser( $key );
 			$richtext   = ( mcm_is_richtext( $key ) ) ? true : false;
@@ -640,12 +645,12 @@ function mcm_simple_template( $array = array(), $template = false ) {
 /**
  * Draw more complicated templates.
  *
- * @param array  $array Data to insert into template.
+ * @param array  $data Data to insert into template.
  * @param string $template Template to use.
  *
  * @return string
  */
-function mcm_draw_template( $array = array(), $template = '' ) {
+function mcm_draw_template( $data = array(), $template = '' ) {
 	$template = stripcslashes( $template );
 	$defaults = mcm_default_fields();
 	$fallback = '';
@@ -654,12 +659,12 @@ function mcm_draw_template( $array = array(), $template = '' ) {
 	$size     = '';
 	$output   = '';
 	$format   = '';
-	$template = mcm_simple_template( $array, $template );
+	$template = mcm_simple_template( $data, $template );
 	$has_tags = strpos( $template, '{' );
 	if ( false === $has_tags ) { // if there are no longer any tags, this is done.
 		return wp_unslash( trim( mc_clean_template( $template ) ) );
 	}
-	foreach ( $array as $key => $value ) {
+	foreach ( $data as $key => $value ) {
 		if ( ! in_array( $key, $defaults, true ) ) {
 			$is_chooser = mcm_is_chooser( $key );
 			$richtext   = ( mcm_is_richtext( $key ) ) ? true : false;
@@ -844,8 +849,9 @@ function mcm_search_form( $post_type ) {
 	} else {
 		$post_type = $post_type;
 	}
-	$nonce  = "<input type='hidden' name='_wpnonce' value='" . wp_create_nonce( 'mcm-nonce' ) . "' />";
-	$s      = isset( $_GET['customsearch'] ) && isset( $_GET['s'] ) ? sanitize_text_field( $_GET['s'] ) : '';
+	$nonce = "<input type='hidden' name='_wpnonce' value='" . wp_create_nonce( 'mcm-nonce' ) . "' />";
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$s      = isset( $_GET['customsearch'] ) && isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 	$return = "
 	<div class='search_container'>
 		<form action='" . esc_url( home_url() ) . "' method='get'>
@@ -863,15 +869,18 @@ function mcm_search_form( $post_type ) {
 
 /**
  * Filter search queries for custom post types.
+ * Search results should be linkable.
  *
  * @param object $query WP Query.
  */
 function mcm_searchfilter( $query ) {
 	if ( ! is_admin() ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_GET['customsearch'] ) ) {
 			if ( $query->is_search ) {
 				// Insert the specific post type you want to search.
-				$post_type = sanitize_text_field( $_GET['customsearch'] );
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$post_type = sanitize_text_field( wp_unslash( $_GET['customsearch'] ) );
 				$query->set( 'post_type', $post_type );
 			}
 		}
@@ -879,43 +888,12 @@ function mcm_searchfilter( $query ) {
 }
 
 /**
- * Replace email addresses with scripted version.
+ * Obsolete email address munger. No longer used, retained for backward compatibility.
  *
  * @param string $address Email address.
  *
- * @return string
+ * @return string Retains the original email address.
  */
 function mcm_munge( $address ) {
-	$address       = strtolower( $address );
-	$coded         = '';
-	$unmixedkey    = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.@-_';
-	$inprogresskey = $unmixedkey;
-	$mixedkey      = '';
-	$unshuffled    = strlen( $unmixedkey );
-	for ( $i = 0; $i <= strlen( $unmixedkey ); $i++ ) {
-		$ranpos        = rand( 0, $unshuffled - 1 );
-		$nextchar      = ( isset( $inprogresskey[ $ranpos ] ) ) ? $inprogresskey[ $ranpos ] : '';
-		$mixedkey     .= $nextchar;
-		$before        = substr( $inprogresskey, 0, $ranpos );
-		$after         = substr( $inprogresskey, $ranpos + 1, $unshuffled - ( $ranpos + 1 ) );
-		$inprogresskey = $before . $after;
-		$unshuffled   -= 1;
-	}
-	$cipher = $mixedkey;
-	$shift  = strlen( $address );
-	$txt    = "<script type=\"text/javascript\">\n<!--\n";
-	for ( $j = 0; $j < strlen( $address ); $j++ ) {
-		if ( -1 === strpos( $cipher, $address[ $j ] ) ) {
-			$chr    = $address[ $j ];
-			$coded .= $address[ $j ];
-		} else {
-			$chr    = ( strpos( $cipher, $address[ $j ] ) + $shift ) % strlen( $cipher );
-			$coded .= $cipher[ $chr ];
-		}
-	}
-
-	$txt .= "\ncoded = \"" . $coded . "\"\n" . '  key = "' . $cipher . "\"\n" . "  shift=coded.length\n" . "  link=\"\"\n" . "  for (i=0; i<coded.length; i++) {\n" . "    if (key.indexOf(coded.charAt(i))==-1) {\n" . "      ltr = coded.charAt(i)\n" . "      link += (ltr)\n" . "    }\n" . "    else {     \n" . "      ltr = (key.indexOf(coded.charAt(i))-shift+key.length) % key.length\n" . "      link += (key.charAt(ltr))\n" . "    }\n" . "  }\n" . "document.write(\"<a href='mailto:\"+link+\"'>\"+link+\"</a>\")\n" . "\n" . '//-' . "->\n" . '</script>';
-
-	return $txt;
+	return $address;
 }
-add_filter( 'mcm_munge', 'mcm_munge', 10, 3 );
