@@ -107,7 +107,7 @@ class Mcm_Meta_Widget extends WP_Widget {
 				$fieldsets,
 				array(
 					'option' => array(
-						'value' => array(),
+						'value'    => array(),
 						'selected' => array(),
 					),
 				)
