@@ -36,6 +36,7 @@ function mcm_get_fieldset_values( $fieldset, $id = false ) {
 	}
 	$options = get_option( 'mcm_options' );
 	$fields  = $options['fields'][ $fieldset ];
+	$values  = array();
 	foreach ( $fields as $group ) {
 		$key = $group[0];
 		if ( isset( $group[4] ) && '' !== $group[4] ) {
