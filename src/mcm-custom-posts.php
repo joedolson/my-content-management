@@ -105,7 +105,7 @@ function mcm_posttypes_messages( $messages ) {
 				// Translators: post type name.
 				4  => sprintf( esc_html__( '%s listing updated.', 'my-content-management' ), $value[2] ),
 				// translators: Post type name, revision title.
-				5  => isset( $_GET['revision'] ) ? sprintf( esc_html__( '%1$s restored to revision from %2$ss', 'my-content-management' ), $value[2], wp_post_revision_title( (int) $_GET['revision'], false ) ) : false,
+				5  => isset( $_GET['revision'] ) ? sprintf( esc_html__( '%1$s restored to revision from %2$ss', 'my-content-management' ), $value[2], wp_post_revision_title( (int) $_GET['revision'], false ) ) : false, // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				// Translators: Post type name, link, post type lowercase name.
 				6  => sprintf( wp_kses_post( '%1$s published. <a href="%2$s">View %3$s listing</a>', 'my-content-management' ), $value[2], esc_url( get_permalink( $post_ID ) ), $value[0] ),
 				// Translators: Post type name.
@@ -259,19 +259,22 @@ function mcm_add_custom_box( $fields, $post_type = 'post', $location = 'side', $
 /**
  * Should this fieldset be shown on this post.
  *
- * @param mixed bool|array|integer $show True or false.
+ * @param bool|string|integer $show True to show, false to hide, or a comma-separated list of post IDs.
  *
  * @return bool
  */
 function mcm_test_context( $show ) {
 	if ( true === $show || '' === $show ) {
 		return true;
+	} elseif ( false === $show ) {
+		return false;
 	} else {
 		$contexts = explode( ',', $show );
 		$contexts = array_map( 'trim', $contexts );
-		foreach ( $contexts as $show ) {
-			if ( is_numeric( $show ) ) {
-				if ( isset( $_GET['post'] ) && $_GET['post'] === $show ) {
+		foreach ( $contexts as $show_id ) {
+			if ( is_numeric( $show_id ) ) {
+				global $post_ID;
+				if ( isset( $post_ID ) && $post_ID === (int) $show_id ) {
 					return true;
 				}
 			}
@@ -297,8 +300,17 @@ function mcm_build_custom_box( $post, $fields ) {
 	}
 	mcm_echo_hidden( $fields['args'][ $id ], $id );
 	echo "<div class='mcm_post_fields'>";
-	// Generate box contents.
-	echo apply_filters( 'mcm_build_custom_box', '', $post, $fields );
+	/**
+	 * Filter for custom box content above fields.
+	 *
+	 * @hook mcm_build_custom_box
+	 *
+	 * @param string $content Custom content.
+	 * @param array  $post Post data.
+	 * @param array  $fields Field settings.
+	 */
+	$custom_box_content = apply_filters( 'mcm_build_custom_box', '', $post, $fields );
+	echo ( '' !== $custom_box_content ) ? wp_kses_post( $custom_box_content ) : '';
 	$i = 0;
 	foreach ( $fields['args'][ $id ] as $key => $field ) {
 		if ( 'repeatable' !== $key ) {
