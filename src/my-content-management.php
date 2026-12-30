@@ -1129,28 +1129,6 @@ function mcm_template_setter() {
 }
 
 /**
- * Return a list of options.
- *
- * @param array  $options Options.
- * @param string $current Selected option.
- *
- * @return string
- */
-function mcm_option_list( $options, $current ) {
-	$return = '';
-	if ( is_array( $options ) ) {
-		foreach ( $options as $key ) {
-			$checked = ( $key === $current && '' !== $current ) ? ' selected="selected"' : '';
-			$return .= "<option value='$key'$checked>&lt;$key&gt; </option>\n";
-		}
-	}
-	$checked = ( '' === $current ) ? ' selected="selected"' : '';
-	$return .= "<option value=''$checked>" . __( 'No wrapper', 'my-content-management' ) . '</option>';
-
-	return $return;
-}
-
-/**
  * Output support information box.
  */
 function mcm_show_support_box() {
@@ -1204,48 +1182,6 @@ function mcm_support_column() {
 		</div>
 	</div>
 	<?php
-}
-
-/**
- * Add custom field support to a post type.
- *
- * @param string $fieldset Fieldset name.
- * @param string $post_type Post type name.
- */
-function mcm_add_custom_field_support( $fieldset, $post_type ) {
-	$option = get_option( 'mcm_options' );
-	$array  = isset( $option['extras'][ $fieldset ][0] ) ? $option['extras'][ $fieldset ][0] : array();
-
-	if ( ! is_array( $array ) ) {
-		$array = array( $array );
-	}
-
-	if ( ! in_array( $post_type, $array, true ) ) {
-		$array[] = $post_type;
-	}
-	$option['extras'][ $fieldset ][0] = $array;
-	update_option( 'mcm_options', $option );
-}
-
-/**
- * Remove custom field support from a post type.
- *
- * @param string $fieldset Fieldset name.
- * @param string $post_type Post type name.
- */
-function mcm_delete_custom_field_support( $fieldset, $post_type ) {
-	$option = get_option( 'mcm_options' );
-	$option = get_option( 'mcm_options' );
-	$array  = $option['extras'][ $fieldset ][0];
-	if ( ! is_array( $array ) ) {
-		$array = array();
-	}
-	if ( in_array( $post_type, $array, true ) ) {
-		$key = array_search( $post_type, $array, true );
-		unset( $array[ $key ] );
-	}
-	$option['extras'][ $fieldset ][0] = $array;
-	update_option( 'mcm_options', $option );
 }
 
 /**
