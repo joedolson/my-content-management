@@ -645,7 +645,7 @@ function mcm_settings_page() {
 			<div class="metabox-holder">
 				<div class="mcm-settings ui-sortable meta-box-sortables">
 					<?php
-					if ( isset( $_GET['_d'] ) && wp_verify_nonce( $_GET['_d'], 'mcm-delete-nonce' ) && isset( $_GET['mcm_delete'] ) && current_user_can( 'manage_options' ) ) {
+					if ( current_user_can( 'manage_options' ) && isset( $_GET['_d'] ) && wp_verify_nonce( $_GET['_d'], 'mcm-delete-nonce' ) && isset( $_GET['mcm_delete'] ) ) {
 						$message = mcm_delete_type( sanitize_key( $_GET['mcm_delete'] ) );
 						echo wp_kses_post( $message );
 					}
@@ -755,7 +755,7 @@ function mcm_settings_page() {
  * Enable a post type.
  */
 function mcm_enabler() {
-	if ( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_enabler'] ) ) {
+	if ( current_user_can( 'manage_options' ) && isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_enabler'] ) ) {
 		$enable            = isset( $_POST['mcm_posttypes'] ) ? map_deep( $_POST['mcm_posttypes'], 'sanitize_textarea_field' ) : array();
 		$option            = get_option( 'mcm_options' );
 		$option['enabled'] = $enable;
@@ -803,7 +803,7 @@ function mcm_enabler() {
  * Save update to post type settings.
  */
 function mcm_save_updates() {
-	if ( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_updater'] ) ) {
+	if ( current_user_can( 'manage_options' ) && isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'my-content-management-nonce' ) && isset( $_POST['mcm_updater'] ) ) {
 		if ( ! isset( $_POST['mcm_new'] ) ) {
 			$type     = sanitize_text_field( $_POST['mcm_type'] );
 			$option   = get_option( 'mcm_options' );
@@ -988,13 +988,22 @@ function mcm_updater() {
 }
 
 /**
- * Delete a post type.
+ * Delete a post type. Only users with the 'manage_options' capability can perform this action.
  *
  * @param string $type Post type.
  *
  * @return string
  */
 function mcm_delete_type( $type ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return wp_get_admin_notice(
+			esc_html__( 'You do not have permission to delete custom post types.', 'my-content-management' ),
+			array(
+				'type' => 'error',
+			)
+		);
+	}
+
 	$options = get_option( 'mcm_options' );
 	$types   = $options['types'];
 	$enabled = $options['enabled'];
