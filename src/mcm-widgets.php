@@ -39,7 +39,7 @@ function mcm_get_fieldset_values( $fieldset, $id = false ) {
 	foreach ( $fields as $group ) {
 		$key = $group[0];
 		if ( isset( $group[4] ) && '' !== $group[4] ) {
-			$value = get_post_meta( $id, $key );
+			$value = get_post_meta( $id, $key, false );
 		} else {
 			$value = get_post_meta( $id, $key, true );
 		}
@@ -126,7 +126,7 @@ function mcm_format_fieldset( $values, $display, $headers, $fieldset, $template 
 		if ( WP_DEBUG && ! $list ) {
 			$list .= '<p>' . esc_html__( "You've selected a custom view. Here is the data you're working with on this post:", 'my-content-management' ) . '</p>';
 			$list .= '<pre>';
-			$list .= print_r( $values, 1 );
+			$list .= print_r( $values, 1 ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
 			$list .= '</pre>';
 			$list .= '<p>' . esc_html__( 'Use the filter <code>mcm_custom_widget_data</code> to create a custom view.', 'my-content-management' ) . '</p>';
 		}
@@ -213,7 +213,6 @@ function mcm_test_chooser_field( $id = false, $url = false, $type = false, $labe
 		case 'application/pdf':
 		case 'application/msword':
 		case 'application/vnd.ms-powerpoint':
-			// case 'application/vnd.ms-excel'.
 		case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
 		case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
 		case 'application/vnd.openxmlformats-officedocument.presentationml.presentation':
@@ -276,7 +275,7 @@ function mcm_format_value( $value, $type, $label ) {
 			$return = wpautop( wp_unslash( $value ) );
 			break;
 		case 'upload':
-			$components = parse_url( $value );
+			$components = wp_parse_url( $value );
 			$path       = pathinfo( $components['path'] );
 			$extension  = $path['extension'];
 			$return     = mcm_test_chooser_field( false, $value, $extension, $label );
