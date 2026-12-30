@@ -9,14 +9,13 @@
 .mcm_customfields a[aria-current=true] { background: #227ab1; color: #fff; }
 .mcm-settings .postbox { margin: 10px 10px 0 0;	}
 .mcm-settings .meta-box-sortables { min-height: 0; }
-.mcm-settings td label { position: absolute; left: -999em; } 
+.mcm-settings td label { position: absolute; left: -999em; }
 .mcm-settings td input[type='text'] { width: 100%; }
 .mcm-settings tr.fade { background: #ff9; transition: background .5s ease-in-out; }
 .mcm-settings tr.fade:hover { background: #ffe; }
-.mcm-settings .up span, .mcm-settings .down span { position: absolute; left: -999em; }
-.mcm-settings .up { background: url(images/up.png); width: 24px; height: 24px; display: inline-block; }
-.mcm-settings .down { background: url(images/down.png); width: 24px; height: 24px; display: inline-block; }
-.mcm-settings td a { opacity: .5; }
+.mcm-settings .up { width: 24px; height: 24px; display: inline-block; }
+.mcm-settings .down { width: 24px; height: 24px; display: inline-block; }
+.mcm-settings td a { opacity: .7; }
 .mcm-settings td a:hover, .mcm-settings td a:focus { opacity: 1; }
 
 .mcm-settings .tabs { margin: 0; padding: 0 4px; position: relative; top: 1px; }
