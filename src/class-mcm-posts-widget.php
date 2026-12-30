@@ -27,7 +27,7 @@ class Mcm_Posts_Widget extends WP_Widget {
 	/**
 	 * Construct.
 	 */
-	function __construct() {
+	public function __construct() {
 		parent::__construct( false, $name = esc_html__( 'Custom Post List', 'my-content-management' ), array( 'customize_selective_refresh' => true ) );
 	}
 
@@ -37,7 +37,7 @@ class Mcm_Posts_Widget extends WP_Widget {
 	 * @param array $args Widget arguments.
 	 * @param array $instance Instance.
 	 */
-	function widget( $args, $instance ) {
+	public function widget( $args, $instance ) {
 		$mcm_types     = mcm_globals( 'mcm_types' );
 		$types         = array_keys( $mcm_types );
 		$before_widget = $args['before_widget'];
@@ -100,7 +100,7 @@ class Mcm_Posts_Widget extends WP_Widget {
 	 *
 	 * @param array $instance Instance data.
 	 */
-	function form( $instance ) {
+	public function form( $instance ) {
 		$post_type = isset( $instance['mcm_posts_widget_post_type'] ) ? esc_attr( $instance['mcm_posts_widget_post_type'] ) : '';
 		$display   = isset( $instance['display'] ) ? esc_attr( $instance['display'] ) : '';
 		$count     = isset( $instance['count'] ) ? (int) $instance['count'] : -1;
@@ -125,10 +125,9 @@ class Mcm_Posts_Widget extends WP_Widget {
 				'object'
 			);
 			foreach ( $posts as $v ) {
-				$name     = $v->name;
-				$label    = $v->labels->name;
-				$selected = ( $post_type === $name ) ? ' selected="selected"' : '';
-				echo "<option value='" . esc_attr( $name ) . "'$selected>" . esc_html( wp_unslash( $label ) ) . "</option>\n";
+				$name  = $v->name;
+				$label = $v->labels->name;
+				echo '<option value="' . esc_attr( $name ) . '"' . selected( $post_type, $name, false ) . '>' . esc_html( wp_unslash( $label ) ) . '</option>' . PHP_EOL;
 			}
 			?>
 			</select>
@@ -203,7 +202,7 @@ class Mcm_Posts_Widget extends WP_Widget {
 	 *
 	 * @return array
 	 */
-	function update( $new_instance, $old_instance ) {
+	public function update( $new_instance, $old_instance ) {
 		$instance                               = $old_instance;
 		$instance['mcm_posts_widget_post_type'] = sanitize_text_field( $new_instance['mcm_posts_widget_post_type'] );
 		$instance['display']                    = sanitize_text_field( $new_instance['display'] );
