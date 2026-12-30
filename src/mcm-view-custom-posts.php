@@ -117,7 +117,7 @@ function mcm_get_show_posts( $atts ) {
 		return $the_cache;
 	} else {
 		$keys = array_keys( $types );
-\		// check if this post type is coming from MCM.
+		// check if this post type is coming from MCM.
 		$post_types = explode( ',', $type );
 		$types      = array();
 		foreach ( $post_types as $t ) {
@@ -186,9 +186,7 @@ function mcm_get_show_posts( $atts ) {
 			}
 			// if there is a taxonomy, and there's a term, but just one taxonomy.
 			if ( 'all' !== $taxonomy && false === strpos( $taxonomy, ',' ) ) {
-				if ( '' === $term ) {
-					// don't include the query if no terms.
-				} else {
+				if ( '' !== $term ) {
 					if ( false !== strpos( $term, ',' ) ) {
 						$term = explode( ',', $term );
 					}
