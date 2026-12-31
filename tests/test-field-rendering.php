@@ -52,7 +52,12 @@ class MCM_Field_Rendering_Test extends WP_UnitTestCase {
 
 		$this->assertNull( $result );
 		$this->assertStringContainsString( 'Label &lt;unsafe&gt;', $html );
-		$this->assertStringContainsString( $expected, $html );
+		$normalized_html = str_replace(
+			array( "selected='selected'", "checked='checked'" ),
+			array( 'selected="selected"', 'checked="checked"' ),
+			$html
+		);
+		$this->assertStringContainsString( $expected, $normalized_html );
 		$this->assertStringNotContainsString( '<unsafe>', $html );
 	}
 
