@@ -17,6 +17,11 @@ Custom Post Type Manager for WordPress
 
 This is the development environment for My Content Management.
 
+## End-to-end tests
+
+Run `npm run test:e2e:install` once to install Chromium, then run `npm run test:e2e`.
+The tests use the isolated wp-env development site and restore the settings they change.
+
 ## Contact
 
 No support available.
