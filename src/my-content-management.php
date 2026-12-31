@@ -1664,7 +1664,8 @@ function mcm_configure_custom_fields() {
 	$field_edit_key_set = isset( $_GET['mcm_fields_edit'] ) ? rawurlencode( sanitize_text_field( $_GET['mcm_fields_edit'] ) ) : false;
 	if ( $field_edit_key_set ) {
 		$field_keys = mcm_fields( 'keys' );
-		if ( in_array( $field_edit_key_set, $field_keys, true ) ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( in_array( $_GET['mcm_fields_edit'], $field_keys, true ) ) {
 			$append = '&mcm_fields_edit=' . $field_edit_key_set;
 		} else {
 			$append = '';
